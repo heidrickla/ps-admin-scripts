@@ -14,10 +14,7 @@ function Run { param([string[]]$A)
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File $adm @A 2>&1 | Out-String
     [pscustomobject]@{ Out = $out.Trim(); Code = $LASTEXITCODE }
 }
-function Check($name, [scriptblock]$b) {
-    try { if (& $b) { "  PASS  $name" } else { "  FAIL  $name"; $script:fail++ } }
-    catch { "  FAIL  $name -- $($_.Exception.Message)"; $script:fail++ }
-}
+. (Join-Path $PSScriptRoot 'Check.ps1')
 
 "== cli: help and usage =="
 Check 'help exits 0'            { (Run @('help')).Code -eq 0 }
@@ -306,10 +303,16 @@ Check 'the window survives a handler error instead of closing' {
 Check 'log fields are read safely, not with bare property access' {
     # A log entry is JSON and carries only the keys that were written; a Windows event has no
     # why/fix/code at all. Bare `$e.title` throws under StrictMode, which is what made clicking
-    # an error close the window.
-    $src = Get-Content (Join-Path $repo 'gui\Start-AdmGui.ps1') -Raw
-    $bad = @([regex]::Matches($src, '\$e\.(title|why|fix|code|technical|severity|tsLocal|operation|machine)\b'))
-    if ($bad.Count) { "     bare log-entry property access: $(($bad | ForEach-Object { $_.Value }) -join ', ')" }
+    # an error close the window. Read from the AST, so a comment that names the pattern is not a hit.
+    $fields = @('title','why','fix','code','technical','severity','tsLocal','operation','machine')
+    $bad = @($guiAst.FindAll({ param($n)
+        $n -is [System.Management.Automation.Language.MemberExpressionAst] -and
+        $n.Expression -is [System.Management.Automation.Language.VariableExpressionAst] -and
+        $n.Expression.VariablePath.UserPath -eq 'e' -and
+        $n.Member -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+        $fields -contains $n.Member.Value
+    }, $true))
+    if ($bad.Count) { "     bare log-entry property access: $(($bad | ForEach-Object { $_.Extent.Text }) -join ', ')" }
     $bad.Count -eq 0
 }
 Check 'the window can be maximised' {
@@ -469,15 +472,14 @@ Check 'AN EMPTY VALUE IS OMITTED, not rendered as a blank row' {
 Check 'NO NON-ASCII IN A DISPLAYED STRING' {
     # These files are UTF-8 with NO BOM, and Windows PowerShell 5.1 reads a BOM-less script as
     # the system ANSI codepage -- so a middle dot in a string literal reached the window as "A?".
-    # Comments are exempt: they are never rendered.
+    # `#` comments are exempt: they are never rendered. Comment-based help is rendered by
+    # Get-Help, so its lines are scanned.
     #
-    # IT USED TO SCAN gui\Start-AdmGui.ps1 AND NOTHING ELSE, so a marker character in adm.ps1's
-    # -Json help text shipped anyway and reached the console as garbage on 5.1 (2026-08-28). A
-    # check scoped to one file protects one file; the rule is about every string a user ever
-    # sees. Same hand-listed-scope failure as the no-plain-read check, in a check rather than in
-    # the code -- so it now enumerates everything that prints.
+    # Every file that prints is enumerated, the module included: its diagnoses and script-import
+    # findings reach the console as well as the front ends' own text.
     $files = @(Get-ChildItem (Join-Path $repo 'gui') -Filter '*.ps1') +
              @(Get-ChildItem (Join-Path $repo 'scripts') -Filter '*.ps1') +
+             @(Get-ChildItem (Join-Path $repo 'ADAdmin') -Recurse -Include '*.ps1', '*.psm1', '*.psd1') +
              @(Get-Item (Join-Path $repo 'adm.ps1'))
     # A CONTROL THAT CANNOT LEGITIMATELY BE EMPTY. If the enumeration ever breaks -- a renamed
     # folder, a filter that matches nothing -- this check would scan ZERO files, find zero

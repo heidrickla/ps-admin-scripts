@@ -77,11 +77,20 @@ function Get-AdmErrorCatalog {
     [void]$sb.AppendLine()
     [void]$sb.AppendLine('| Code | Severity | What it means |')
     [void]$sb.AppendLine('|---|---|---|')
-    foreach ($r in ($rows | Sort-Object Category, Code)) {
+    # Ordinal, so the document is the same on every host. Culture-aware collation ignores the
+    # hyphen on Windows and not on Linux, which orders LDAP- and LDAPS- codes differently.
+    $sorted = New-Object 'System.Collections.Generic.List[object]'
+    $sorted.AddRange([object[]]@($rows))
+    $sorted.Sort([System.Comparison[object]]{
+        param($a, $b)
+        $byCategory = [string]::CompareOrdinal($a.Category, $b.Category)
+        if ($byCategory -ne 0) { $byCategory } else { [string]::CompareOrdinal($a.Code, $b.Code) }
+    })
+    foreach ($r in $sorted) {
         [void]$sb.AppendLine("| ``$($r.Code)`` | $($r.Severity) | $($r.Title) |")
     }
     [void]$sb.AppendLine()
-    foreach ($r in ($rows | Sort-Object Category, Code)) {
+    foreach ($r in $sorted) {
         [void]$sb.AppendLine("## ``$($r.Code)``")
         [void]$sb.AppendLine()
         [void]$sb.AppendLine("**$($r.Title)**")

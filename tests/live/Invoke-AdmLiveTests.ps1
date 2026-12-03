@@ -52,10 +52,7 @@ Set-StrictMode -Version 2.0
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)   # tests\live\ -> tests\ -> repo
 $fail = 0
 $skipped = 0
-function Check($name, [scriptblock]$b) {
-    try { if (& $b) { "  PASS  $name" } else { "  FAIL  $name"; $script:fail++ } }
-    catch { "  FAIL  $name -- $($_.Exception.Message.Split([char]10)[0])"; $script:fail++ }
-}
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'Check.ps1')
 # A SKIP IS NOT A PASS AND MUST NOT READ LIKE ONE. Forcing truncation needs at least two
 # objects of whatever kind the script under test reads, and a small domain may not have them --
 # a single-DC lab cannot make the lockout script's DC enumeration overflow at any limit. Saying

@@ -11,10 +11,7 @@ Set-StrictMode -Version 2.0
 # same shapes a search returns.
 
 $fail = 0
-function Check($name, [scriptblock]$b) {
-    try { if (& $b) { "  PASS  $name" } else { "  FAIL  $name"; $script:fail++ } }
-    catch { "  FAIL  $name -- $($_.Exception.Message)"; $script:fail++ }
-}
+. (Join-Path $PSScriptRoot 'Check.ps1')
 
 # Mirrors the grouping in Find-AdDuplicates.ps1: case-insensitive, one row per SPN with >1 holder.
 function Group-Spn {

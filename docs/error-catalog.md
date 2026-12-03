@@ -9,9 +9,9 @@ Do not hand-edit: regenerate it, or the table and the code drift apart.
 |---|---|---|
 | `BIND-BY-IP-NTLM-BLOCKED` | error | Signing in by IP address was rejected |
 | `KERBEROS-CLOCK-SKEW` | error | This computer's clock is too far from the domain controller's |
+| `LDAP-SIGNING-REQUIRED` | error | The domain controller refuses unsigned connections |
 | `LDAPS-CERT-UNTRUSTED` | error | The domain controller's certificate is not trusted by this computer |
 | `LDAPS-HANDSHAKE-FAILED` | error | The LDAPS port is open but the secure connection could not be established |
-| `LDAP-SIGNING-REQUIRED` | error | The domain controller refuses unsigned connections |
 | `RODC-WRITE-REFUSED` | error | That domain controller cannot accept changes |
 | `STORE-BAD-PASSPHRASE` | error | That passphrase did not open the store |
 | `STORE-LOCKED` | warn | The credential store is locked |
@@ -66,6 +66,20 @@ What to try:
 
 <sub>fires when: `$c.AnyCode -match '80090324' -or $c.Text -match 'clock.*skew|time difference'`</sub>
 
+## `LDAP-SIGNING-REQUIRED`
+
+**The domain controller refuses unsigned connections**
+
+This DC is hardened: it requires LDAP signing (and often channel binding), so a plain connection on port 389 is rejected before your credential is even considered. Microsoft has been enabling this by default, so it is increasingly the normal state rather than the exception.
+
+What to try:
+
+- Use LDAPS. Re-register the domain with SSL on: adm domain add -Name <n> -Dns <fqdn> -Force   (SSL and port 636 are the default)
+- If LDAPS is not available, the connection must be signed and sealed -- ADAdmin already requests this on port 389, so a failure here usually means the DC additionally requires channel binding, which needs LDAPS
+- Confirm 636 is reachable: adm domain test -Target <target>
+
+<sub>fires when: `$c.AnyCode -match '8009032[12]' -or $c.Text -match 'strong(er)? authentication is required'`</sub>
+
 ## `LDAPS-CERT-UNTRUSTED`
 
 **The domain controller's certificate is not trusted by this computer**
@@ -94,20 +108,6 @@ What to try:
 - Note that password RESETS still require an encrypted channel, so plain 389 will do reads and unlocks but not password changes
 
 <sub>fires when: `$c.AnyCode -match '8007203a' -and $c.Hint.UseSsl -and $c.Hint.PortOpen`</sub>
-
-## `LDAP-SIGNING-REQUIRED`
-
-**The domain controller refuses unsigned connections**
-
-This DC is hardened: it requires LDAP signing (and often channel binding), so a plain connection on port 389 is rejected before your credential is even considered. Microsoft has been enabling this by default, so it is increasingly the normal state rather than the exception.
-
-What to try:
-
-- Use LDAPS. Re-register the domain with SSL on: adm domain add -Name <n> -Dns <fqdn> -Force   (SSL and port 636 are the default)
-- If LDAPS is not available, the connection must be signed and sealed -- ADAdmin already requests this on port 389, so a failure here usually means the DC additionally requires channel binding, which needs LDAPS
-- Confirm 636 is reachable: adm domain test -Target <target>
-
-<sub>fires when: `$c.AnyCode -match '8009032[12]' -or $c.Text -match 'strong(er)? authentication is required'`</sub>
 
 ## `RODC-WRITE-REFUSED`
 
@@ -442,5 +442,4 @@ What to try:
 - Or map this specific host: add it to a profile's -Host list
 
 <sub>fires when: `$c.Text -match 'No registered domain matches'`</sub>
-
 

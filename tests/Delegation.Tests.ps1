@@ -20,10 +20,7 @@ Set-StrictMode -Version 2.0
 # What is pinned here is the ARITHMETIC and the SCORING, which is what silently rots.
 
 $fail = 0
-function Check($name, [scriptblock]$b) {
-    try { if (& $b) { "  PASS  $name" } else { "  FAIL  $name"; $script:fail++ } }
-    catch { "  FAIL  $name -- $($_.Exception.Message)"; $script:fail++ }
-}
+. (Join-Path $PSScriptRoot 'Check.ps1')
 
 $work = Join-Path $env:TEMP ("admdeleg-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work -Force | Out-Null

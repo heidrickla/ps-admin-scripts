@@ -361,6 +361,8 @@ function Get-AdmSubnet {
         $configNc = Get-AdmNamingContext -Context $ctx -Name 'configurationNamingContext'
         if (-not $configNc) { throw "Could not read configurationNamingContext from the rootDSE of $($ctx.Domain.DnsDomain)." }
 
+        # The flag is sticky across searches, so an earlier read's truncation must not reach this one.
+        Reset-AdmSearchTruncated
         $rows = @(Invoke-AdmAdsiSearch -Domain $ctx.Domain -Credential $ctx.Credential `
                     -Filter '(objectClass=subnet)' -SearchBase "CN=Subnets,CN=Sites,$configNc" -SizeLimit $Limit `
                     -Properties @('cn', 'name', 'siteobject', 'location', 'description', 'whencreated'))

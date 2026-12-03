@@ -1,11 +1,7 @@
 $repo = Split-Path -Parent $PSScriptRoot   # run from any clone, USB or share
 $ErrorActionPreference = 'Stop'
 $fail = 0
-function Check($name, [scriptblock]$body) {
-    try { $r = & $body
-        if ($r) { "  PASS  $name" } else { "  FAIL  $name"; $script:fail++ }
-    } catch { "  FAIL  $name -- $($_.Exception.Message)"; $script:fail++ }
-}
+. (Join-Path $PSScriptRoot 'Check.ps1')
 function ShouldThrow($name, [scriptblock]$body) {
     try { & $body | Out-Null; "  FAIL  $name (no exception)"; $script:fail++ }
     catch { "  PASS  $name (refused)" }

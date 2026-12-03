@@ -27,10 +27,7 @@ function Run { param([string[]]$A)
     $out = & $ps -NoProfile -ExecutionPolicy Bypass -File $adm @A 2>&1 | Out-String
     [pscustomobject]@{ Out = $out.Trim(); Code = $LASTEXITCODE }
 }
-function Check($name, [scriptblock]$b) {
-    try { if (& $b) { "  PASS  $name" } else { "  FAIL  $name"; $script:fail++ } }
-    catch { "  FAIL  $name -- $($_.Exception.Message)"; $script:fail++ }
-}
+. (Join-Path $PSScriptRoot 'Check.ps1')
 # Parse the JSON envelope, or fail loudly with what actually came back. A verb that errored prints
 # a diagnosis rather than JSON, and "ConvertFrom-Json: invalid" hides which verb broke.
 #
