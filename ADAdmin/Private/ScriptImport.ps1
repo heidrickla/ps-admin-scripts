@@ -5,7 +5,7 @@
 # where a command name is expected. Regex gets all three wrong, and a rewriter that is wrong is
 # worse than no rewriter -- it silently changes someone's working script.
 #
-# ⛔ THE GOVERNING RULE: WRAP, DO NOT REWRITE. Integration happens by generating a wrapper that
+# THE GOVERNING RULE: WRAP, DO NOT REWRITE. Integration happens by generating a wrapper that
 # calls the original body inside the toolkit's guard, so the imported logic is untouched and can
 # be diffed against its source. Only MECHANICAL, provably-safe edits are applied to the body
 # itself; everything else is REPORTED for a human to decide. The original file is never modified.
@@ -227,7 +227,7 @@ $script:AdmHouseRules = @(
             $out | Select-Object -First 5
         }
         Problem = 'The script depends on Microsoft''s RSAT ActiveDirectory module.'
-        Impact  = 'RSAT is usually NOT installed on a target PC, so the script fails at the first cmdlet with "term not recognised". It also does not accept a per-call credential cleanly across untrusted forests, which is the case this toolkit exists for. ⚠ This is FINE and expected if the script is meant to run on a domain controller or a dedicated admin host, where RSAT is present by definition -- nothing here can tell where you intend to run it, so judge this one yourself.'
+        Impact  = 'RSAT is usually NOT installed on a target PC, so the script fails at the first cmdlet with "term not recognised". It also does not accept a per-call credential cleanly across untrusted forests, which is the case this toolkit exists for. This is FINE and expected if the script is meant to run on a domain controller or a dedicated admin host, where RSAT is present by definition -- nothing here can tell where you intend to run it, so judge this one yourself.'
         Fix     = 'Where an equivalent exists, use the toolkit''s own: Get-AdmUser, Get-AdmGroup, Get-AdmComputer, Unlock-AdmUser, Set-AdmUserEnabled, Reset-AdmUserPassword. They need no RSAT and route to the right forest automatically.'
     }
     @{
@@ -264,7 +264,7 @@ $script:AdmHouseRules = @(
         Fix     = 'Emit objects for results and keep Write-Host for narration only. The CLI then renders them as a table for a human, or as JSON with -Json.'
     }
     @{
-        # ⛔ REPORT ONLY, deliberately. This was an auto-fix until 2026-08-27, and that was wrong:
+        # REPORT ONLY, deliberately. This was an auto-fix until 2026-08-27, and that was wrong:
         # turning on strict mode CHANGES RUNTIME BEHAVIOUR, so it is not a mechanical edit and it
         # breaks this file's governing rule. Proven on a real script -- a Veeam cleanup tool doing
         # `Where-Object { $_.DisplayName }` over registry keys, most of which have no DisplayName.
@@ -364,7 +364,7 @@ function ConvertTo-AdmHouseText {
     <#
       Apply the mechanical, provably-safe rewrites and return the new text plus what was changed.
 
-      ⛔ Edits are applied BACK TO FRONT by character offset. Editing forwards invalidates every
+      Edits are applied BACK TO FRONT by character offset. Editing forwards invalidates every
       later offset the AST gave us, and the corruption is silent -- the file still parses, just
       not as the same program.
     #>

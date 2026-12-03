@@ -33,7 +33,7 @@ function Get-AdmParentDn {
     .SYNOPSIS
       The parent container of a DN, stepping over escaped commas.
     .DESCRIPTION
-      ⛔ DO NOT `-split ','` A DN. "CN=Smith\, Jo,OU=Staff,DC=c" is an ordinary Active Directory
+      DO NOT `-split ','` A DN. "CN=Smith\, Jo,OU=Staff,DC=c" is an ordinary Active Directory
       common name, and splitting on the comma yields " Jo,OU=Staff,DC=c" -- so a move or a delete
       built on it targets something that does not exist, or worse, does.
     #>
@@ -58,7 +58,7 @@ function ConvertTo-AdmRdnEscaped {
       an extra component -- so the object lands somewhere else entirely, or the operation fails in
       a way that looks like the PARENT is wrong rather than the name.
 
-      ⚠ The backslash is escaped FIRST, deliberately. Escape it later and the backslashes added
+      The backslash is escaped FIRST, deliberately. Escape it later and the backslashes added
       for the other characters get escaped again, doubling them.
     #>
     [OutputType([string])]
@@ -88,7 +88,7 @@ function Get-AdmEntryByDn {
     )
     $entry = New-AdmDirectoryEntry -Domain $Context.Domain -Credential $Context.Credential -DistinguishedName $DistinguishedName
     try {
-        # ⚠ THE BIND HAS NOT HAPPENED YET. New-AdmDirectoryEntry returns an unbound object, and
+        # THE BIND HAS NOT HAPPENED YET. New-AdmDirectoryEntry returns an unbound object, and
         # `.Properties` on a failed bind is NULL rather than throwing -- which is where
         # "Cannot index into a null array" comes from. RefreshCache() forces the connection now,
         # so the error lands here with the DN in hand.
@@ -111,7 +111,7 @@ function Resolve-AdmObjectDn {
       Refuses on more than one match rather than taking the first: a move or a delete that
       silently picked one of two candidates is discovered by its consequences.
 
-      ⚠ The class constraint is not decoration. A name-only search of the domain naming context
+      The class constraint is not decoration. A name-only search of the domain naming context
       also matches AD-INTEGRATED DNS NODES -- on a stock domain `(name=DC01)` returns the computer
       AND its dnsNode under CN=MicrosoftDNS,CN=System -- so an unconstrained resolver refuses
       every DC-named host as ambiguous.
@@ -133,7 +133,7 @@ function Resolve-AdmObjectDn {
         'group'    { "(&(objectCategory=group)(|(sAMAccountName=$v)(cn=$v)))" }
         'computer' { "(&(objectCategory=computer)(|(sAMAccountName=$bare`$)(cn=$bare)(dNSHostName=$v)))" }
         'ou'       { "(&(objectCategory=organizationalUnit)(ou=$v))" }
-        # ⛔ THE CLASS CONSTRAINT IS NOT OPTIONAL. A name-only search of the domain naming context
+        # THE CLASS CONSTRAINT IS NOT OPTIONAL. A name-only search of the domain naming context
         # also matches AD-INTEGRATED DNS NODES: on a stock domain `(name=DC01)` returns two
         # objects -- the computer, and the dnsNode for it under CN=MicrosoftDNS,CN=System. Without
         # this, Resolve-AdmObjectDn reports "matched more than one object" for a perfectly ordinary
@@ -172,14 +172,14 @@ function Get-AdmOrganizationalUnit {
         [string]$Identity,
         [string]$SearchBase,
         [switch]$IncludeProtection,
-        # ⭐ CN=Users AND CN=Computers ARE NOT OUs. They are objectClass `container`, so an OU-only
+        # CN=Users AND CN=Computers ARE NOT OUs. They are objectClass `container`, so an OU-only
         # listing is correct and still shows an empty tree on a stock domain, because that is
         # exactly where the default accounts live. Measured on a lab domain controller: an OU
         # query returned 1 OU and the browser showed no users at all. Anything building a picker
         # wants this switch; a report about OU structure does not.
         [switch]$IncludeContainers,
         [string]$Tier,
-        # ⚠ Not 500. A real estate has far more OUs than that, and a DirectorySearcher stops at
+        # Not 500. A real estate has far more OUs than that, and a DirectorySearcher stops at
         # its limit silently -- so a low default quietly hands back a partial tree that looks
         # complete. The lab has one OU and could never have shown this.
         [int]$Limit = 20000,
@@ -209,7 +209,7 @@ function Get-AdmOrganizationalUnit {
                     Description       = Get-AdmRawProp $r 'description'
                     ManagedBy         = Get-AdmRawProp $r 'managedBy'
                     WhenCreated       = Get-AdmRawProp $r 'whenCreated'
-                    # ⚠ SAME SHAPE AS THE ADSI BRANCH, including the fields a fixture has no
+                    # SAME SHAPE AS THE ADSI BRANCH, including the fields a fixture has no
                     # natural value for. A narrower mock object throws under Set-StrictMode on the
                     # MOCK path only, which is exactly the wrong way round -- the fixture is what
                     # the tests and the GUI demo run against.
@@ -230,7 +230,7 @@ function Get-AdmOrganizationalUnit {
 
         $filter = if ($Identity) {
             $v = ConvertTo-AdmLdapFilterValue -Value $Identity
-            # ⛔ A DISTINGUISHED NAME IS NOT A NAME. Matched as `(ou=*OU=ZZ-Prot,DC=corp,DC=example,DC=com*)`
+            # A DISTINGUISHED NAME IS NOT A NAME. Matched as `(ou=*OU=ZZ-Prot,DC=corp,DC=example,DC=com*)`
             # it can never hit anything -- `ou` holds "ZZ-Prot" -- so the cmdlet returned ZERO ROWS
             # for the one key every other cmdlet in this module accepts. And zero rows is not an
             # error: the caller reads it as "no such OU", or worse leaves Protected as $null, which
@@ -285,7 +285,7 @@ function New-AdmOrganizationalUnit {
     .SYNOPSIS
     Create an organizational unit. Writes -- honours -WhatIf.
     .DESCRIPTION
-      ⭐ PROTECTED FROM ACCIDENTAL DELETION BY DEFAULT, which is what the Microsoft tooling does
+      PROTECTED FROM ACCIDENTAL DELETION BY DEFAULT, which is what the Microsoft tooling does
       and what every estate assumes has happened. An unprotected OU can be deleted with its whole
       subtree by one mis-click, and the objects underneath do not come back without a restore.
       Pass -ProtectFromAccidentalDeletion:$false to opt out deliberately.
@@ -342,7 +342,7 @@ function Remove-AdmOrganizationalUnit {
     .SYNOPSIS
     Delete an organizational unit. Writes -- honours -WhatIf.
     .DESCRIPTION
-      ⛔ REFUSES A NON-EMPTY OU UNLESS -Recurse IS GIVEN. Deleting an OU in AD deletes everything
+      REFUSES A NON-EMPTY OU UNLESS -Recurse IS GIVEN. Deleting an OU in AD deletes everything
       beneath it, and the directory offers no confirmation of its own -- the whole subtree simply
       goes. So the count of children is taken first and reported in the refusal.
 
@@ -418,7 +418,7 @@ function Set-AdmDaclMask {
     .SYNOPSIS
       Ask a DirectoryEntry for Owner + Group + DACL, excluding the SACL. Returns whether it applied.
     .DESCRIPTION
-      ⚠ TWO CORRECTIONS, both found during delegation work and both measured.
+      TWO CORRECTIONS, both found during delegation work and both measured.
 
       1. `$Entry.Options` IS NULL on an entry from New-AdmDirectoryEntry -- before and after
          RefreshCache(). The first version of this function assigned through it inside a bare
@@ -457,7 +457,7 @@ function Test-AdmObjectProtected {
       Protection is a pair of Deny ACEs for Everyone on Delete and Delete Subtree, which is why a
       protected object fails deletion with "Access is denied" -- a message about the wrong thing.
 
-      ⚠ ON `-band` AND COMPOSITE RIGHTS. GenericAll is a COMPOSITE mask (0xF01FF), so testing
+      ON `-band` AND COMPOSITE RIGHTS. GenericAll is a COMPOSITE mask (0xF01FF), so testing
       `$rights -band [GenericAll]` is satisfied by a plain ReadProperty (0x10) and over-matches
       wildly. That is not a risk for the two rights tested here, and it was measured rather than
       assumed (2026-08-28): Delete is 0x10000 and DeleteTree is 0x40, both single bits, and
@@ -477,7 +477,7 @@ function Test-AdmObjectProtected {
     $e = $Entry
     if (-not $e) { $e = Get-AdmEntryByDn -Context $Context -DistinguishedName $DistinguishedName; $own = $true }
     try {
-        # ⛔ VOIDED. Set-AdmDaclMask RETURNS a bool, and an unvoided call emits it into this
+        # VOIDED. Set-AdmDaclMask RETURNS a bool, and an unvoided call emits it into this
         # function's output -- so the caller gets @($false, $true) instead of $true. A two-element
         # array is TRUTHY whatever is in it, which made every object look protected: every move
         # and every unforced delete refused, citing protection that was not there. Measured on
@@ -495,7 +495,7 @@ function Test-AdmObjectProtected {
         }
         $false
     } catch {
-        # ⛔ AN ACL WE COULD NOT READ IS NOT AN ABSENCE OF PROTECTION. Returning $false here would
+        # AN ACL WE COULD NOT READ IS NOT AN ABSENCE OF PROTECTION. Returning $false here would
         # make a caller step straight into a delete it should have been warned about, so the
         # failure is raised rather than flattened into a reassuring answer.
         throw "Could not read the access control list on '$DistinguishedName': $($_.Exception.Message)"
@@ -544,7 +544,7 @@ function Set-AdmObjectProtection {
       Works on any object, not just an OU -- a service account or a critical group is worth the
       same guard. The protection is a Deny ACE for Everyone on Delete and Delete Subtree.
 
-      ⚠ IT DENIES EVERYONE, INCLUDING YOU. That is the point, and it is also why a protected
+      IT DENIES EVERYONE, INCLUDING YOU. That is the point, and it is also why a protected
       object reports "Access is denied" on deletion rather than anything about protection.
     .EXAMPLE
       Set-AdmObjectProtection -Target corp.example.com -Identity 'OU=Staff,DC=corp,DC=example,DC=com' -Protected $true
@@ -588,12 +588,12 @@ function Move-AdmObject {
     .SYNOPSIS
     Move an object to another container. Writes -- honours -WhatIf.
     .DESCRIPTION
-      ⚠ A MOVE CHANGES WHICH GROUP POLICY APPLIES. The object's DN changes, so every GPO linked
+      A MOVE CHANGES WHICH GROUP POLICY APPLIES. The object's DN changes, so every GPO linked
       to the old parent stops applying and every GPO linked to the new one starts. For a computer
       that is a reboot away from a different configuration; for a user, a logon away. The
       returned object reports both DNs so the change is visible in the log afterwards.
 
-      ⛔ MOVING BETWEEN DOMAINS IS NOT THIS OPERATION. A cross-domain move needs the directory's
+      MOVING BETWEEN DOMAINS IS NOT THIS OPERATION. A cross-domain move needs the directory's
       own inter-domain move support and re-issues the object's SID; it is refused here rather
       than half-attempted.
     .EXAMPLE
@@ -654,7 +654,7 @@ function Rename-AdmObject {
     .SYNOPSIS
     Change an object's name (its RDN). Writes -- honours -WhatIf.
     .DESCRIPTION
-      ⚠ THIS RENAMES THE OBJECT, NOT THE ACCOUNT. Renaming a user changes its CN and therefore
+      THIS RENAMES THE OBJECT, NOT THE ACCOUNT. Renaming a user changes its CN and therefore
       its distinguished name; it does NOT change sAMAccountName, userPrincipalName or
       displayName, and someone who renames "CN=Jo Smith" to "CN=Jo Brown" and expects the logon
       name to follow will find it unchanged. Use Set-AdmUser for those, and expect to do both.
@@ -703,12 +703,12 @@ function Remove-AdmObject {
     .SYNOPSIS
     Delete a directory object. Writes -- honours -WhatIf.
     .DESCRIPTION
-      ⛔ REFUSES A DOMAIN CONTROLLER'S COMPUTER ACCOUNT, on the same grounds and with the same
+      REFUSES A DOMAIN CONTROLLER'S COMPUTER ACCOUNT, on the same grounds and with the same
       absence of an override as Set-AdmComputerEnabled: deleting one is not a cleanup, it is an
       outage, and a sweep is more likely to select a DC than anything else because a DC looks
       idle by every measure such a sweep uses.
 
-      ⛔ REFUSES AN OU unless it is empty, and points at Remove-AdmOrganizationalUnit, which knows
+      REFUSES AN OU unless it is empty, and points at Remove-AdmOrganizationalUnit, which knows
       how to count what would go with it.
 
       A deleted object is recoverable ONLY if the AD Recycle Bin is enabled in the forest --

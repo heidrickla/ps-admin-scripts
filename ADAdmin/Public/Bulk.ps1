@@ -4,7 +4,7 @@
 # rows actually landed. The loop is the easy part; what makes a bulk run safe is everything around
 # it, and that is what this file is.
 #
-# ⛔ THE DEFINING RISK OF A BULK OPERATION IS PARTIAL APPLICATION. A run that fails at row 40 of
+# THE DEFINING RISK OF A BULK OPERATION IS PARTIAL APPLICATION. A run that fails at row 40 of
 # 200 leaves the directory in a state nobody wrote down, and the operator's next move -- re-run
 # the file -- either duplicates work or fails on everything already done. So:
 #
@@ -19,7 +19,7 @@
 # A password that satisfies a default complexity policy without a human choosing it: at least one
 # character from each of four classes, the rest drawn from the whole set.
 #
-# ⚠ REJECTION SAMPLING, not modulo. Taking a random byte % 62 biases the first few characters of
+# REJECTION SAMPLING, not modulo. Taking a random byte % 62 biases the first few characters of
 # the alphabet, because 256 is not a multiple of 62 -- a bias that is invisible in any output you
 # would look at and real in the key space.
 function New-AdmRandomPassword {
@@ -79,29 +79,29 @@ function Import-AdmUserCsv {
            Update   refuses a row whose account does not
            Upsert   creates what is missing and updates what is not
 
-      ⛔ NOTHING IS WRITTEN UNTIL THE WHOLE FILE VALIDATES. Duplicate account names within the
+      NOTHING IS WRITTEN UNTIL THE WHOLE FILE VALIDATES. Duplicate account names within the
       file, names over the 20-character sAMAccountName limit, missing required values and rows
       that conflict with -Mode are all found while the directory is still untouched. With
       -StopOnError the run is refused outright if any row is invalid; without it, the invalid rows
       are skipped and reported and the valid ones proceed.
 
-      ⚠ PASSWORDS. If there is no Password column, one is generated per user and returned in the
+      PASSWORDS. If there is no Password column, one is generated per user and returned in the
       result -- that is the only copy, and it is never written to the log. If there IS a Password
       column then the CSV is a file full of credentials: treat it accordingly and delete it after.
 
-      ⭐ THE PREVIEW IS DATA, NOT NARRATION. -WhatIf returns one object per input row carrying
+      THE PREVIEW IS DATA, NOT NARRATION. -WhatIf returns one object per input row carrying
       Action (create / update / no-change / skip), the resolved TargetDn, and Changes -- the
       specific attributes that would move, each with From and To. That is enough for a caller to
       render the whole plan, let someone deselect rows, and apply the rest, without parsing text.
       A row whose values already match is reported as no-change rather than as an update that
       would do nothing.
 
-      ⭐ -RollbackPath writes a manifest of what was ACTUALLY applied: a delete row per created
+      -RollbackPath writes a manifest of what was ACTUALLY applied: a delete row per created
       account, and a restore row per changed attribute carrying its previous value. Only
       successful rows go in it -- a manifest naming failed rows would send someone deleting
       accounts that were never created.
 
-      ⚠ ENCODING. On Windows PowerShell 5.1, Import-Csv reads a BOM-less UTF-8 file as the system
+      ENCODING. On Windows PowerShell 5.1, Import-Csv reads a BOM-less UTF-8 file as the system
       ANSI codepage, which mangles any non-ASCII name silently. This defaults to -Encoding UTF8;
       pass -Encoding if your file is genuinely something else.
     .EXAMPLE
@@ -152,7 +152,7 @@ function Import-AdmUserCsv {
             $sam = [string](Get-AdmRawProp $r 'SamAccountName')
             $problem = $null
             if (-not $sam) { $problem = 'SamAccountName is empty' }
-            # ⚠ A REAL AD LIMIT, and it is 20 characters -- not 64, and not the length of the
+            # A REAL AD LIMIT, and it is 20 characters -- not 64, and not the length of the
             # display name. A longer value is rejected by the directory with a message about the
             # attribute's syntax, which does not mention the limit.
             elseif ($sam.Length -gt 20) { $problem = "SamAccountName '$sam' is $($sam.Length) characters; the limit is 20" }
@@ -171,7 +171,7 @@ function Import-AdmUserCsv {
         # ONE query for the whole file, not one per row, and it loads the mapped attributes as
         # well as the names -- so the preview can say what would CHANGE, not merely that a row
         # would be updated. On a 400-row import that is one search instead of eight hundred.
-        # ⛔ AND IT REFUSES IF THAT ONE QUERY WAS TRUNCATED. Every row's Action is derived from
+        # AND IT REFUSES IF THAT ONE QUERY WAS TRUNCATED. Every row's Action is derived from
         # this map: an account past the limit reads as ABSENT, so the plan says "create" for a
         # user that exists, and in Update mode silently SKIPS a row that should have been
         # changed. A bulk write planned from a partial view of the directory is the worst case of
@@ -311,7 +311,7 @@ function Import-AdmUserCsv {
                     TargetDn = $p.TargetDn; Changes = @($p.Changes); ChangeCount = @($p.Changes).Count
                     UnknownColumns = $unknown })
             } catch {
-                # ⛔ ONE ROW'S FAILURE DOES NOT STOP THE RUN, and it is recorded against that row.
+                # ONE ROW'S FAILURE DOES NOT STOP THE RUN, and it is recorded against that row.
                 # Aborting here would leave the earlier rows applied and unrecorded, which is the
                 # exact partial-application state this cmdlet exists to make visible.
                 [void]$results.Add([pscustomobject]@{

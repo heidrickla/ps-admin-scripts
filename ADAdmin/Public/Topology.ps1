@@ -56,7 +56,7 @@ function ConvertTo-AdmSignedFlag {
     .DESCRIPTION
       Delegates the parsing to ConvertTo-AdmInt64 and adds only the signed-32 narrowing. There is
       deliberately ONE parser in the module; this exists for the wrap, not to parse.
-      ⛔ NEVER `[int]::TryParse([string]$Value, ...)`. That round trip is the bug, and it is worth
+      NEVER `[int]::TryParse([string]$Value, ...)`. That round trip is the bug, and it is worth
       stating precisely because the imprecise version leads to a fix that only covers one case.
 
       MEASURED, 5.1 and 7, 2026-08-28. Pass a hex literal in COMMAND-ARGUMENT position:
@@ -108,7 +108,7 @@ function ConvertFrom-AdmTrustAttributes {
     param($Value)
     $n = ConvertTo-AdmSignedFlag $Value
     $flags = New-Object System.Collections.ArrayList
-    # ⛔ TWO PARALLEL ARRAYS, not an array of pairs. `@( @(1,'A') )` containing EXACTLY ONE inner
+    # TWO PARALLEL ARRAYS, not an array of pairs. `@( @(1,'A') )` containing EXACTLY ONE inner
     # array is FLATTENED by PowerShell into `@(1,'A')` -- so `$pair` becomes an Int32 and
     # `$pair[0]` throws "Unable to index into an object of type System.Int32". A pair table that
     # is correct with ten entries breaks the day someone trims it to one, which is the worst
@@ -133,12 +133,12 @@ function Get-AdmTrust {
       Reads the trustedDomain objects under CN=System. Each one is one side of a relationship, so
       a two-way trust between two domains appears once here and once in the other domain.
 
-      ⭐ WORTH RUNNING EVEN WHEN YOU BELIEVE THERE ARE NO TRUSTS. This toolkit exists because the
+      WORTH RUNNING EVEN WHEN YOU BELIEVE THERE ARE NO TRUSTS. This toolkit exists because the
       estate is a set of forests with no trusts between them, and every safety argument it makes
       rests on that. A trust nobody remembered creating changes which credential can reach what,
       and it is a single LDAP read to find out rather than an assumption to carry.
 
-      ⚠ SID FILTERING IS REPORTED, NOT JUDGED. QuarantinedDomain in the flags means SID filtering
+      SID FILTERING IS REPORTED, NOT JUDGED. QuarantinedDomain in the flags means SID filtering
       is ON for an external trust -- which is the safe setting, so its ABSENCE on an external
       trust is the notable case. On a forest trust the same protection is expressed differently,
       so the flag alone is not a verdict and this does not pretend otherwise.
@@ -196,19 +196,19 @@ function Get-AdmSite {
       Replication topology and, more usefully day to day, the reason a client authenticates
       against a domain controller on the wrong continent.
 
-      ⭐ A SITE WITH NO SUBNETS IS THE COMMON FAULT. A client is assigned to a site by matching
+      A SITE WITH NO SUBNETS IS THE COMMON FAULT. A client is assigned to a site by matching
       its IP against the subnet objects. An address that matches no subnet gets NO site, and the
       client then picks a domain controller essentially at random -- which shows up as slow logons
       and odd replication complaints, and is invisible unless you look here. Sites with no subnet
       are flagged in the returned object rather than left for the reader to notice.
 
-      ⚠ THIS CMDLET REPORTS ITS OWN TRUNCATION IN ITS ROWS, not through the global
+      THIS CMDLET REPORTS ITS OWN TRUNCATION IN ITS ROWS, not through the global
       Get-AdmSearchTruncated flag. It makes three searches -- sites, subnets, servers -- and needs
       to know which of them was cut, so it resets the flag between them. That means an outer
       `Reset-AdmSearchTruncated; Get-AdmSite; Get-AdmSearchTruncated` sequence sees only the LAST
       search. Use SubnetsTruncated and ServersTruncated instead; they are per-read and exact.
 
-      ⛔ NoSubnets and NoServers are $null -- UNKNOWN -- when their read was truncated. If we could
+      NoSubnets and NoServers are $null -- UNKNOWN -- when their read was truncated. If we could
       not see every subnet we cannot say a site has none, and "none" is the finding people act on.
 
       Every row already carries Subnets, SubnetCount and NoSubnets, so there is no switch to ask
@@ -240,13 +240,13 @@ function Get-AdmSite {
                         -Filter '(objectClass=site)' -SearchBase $sitesDn -SizeLimit 20000 `
                         -Properties @('name', 'distinguishedname', 'description', 'whencreated'))
 
-        # ⛔ A SILENTLY TRUNCATED SUBNET LIST IS WORSE THAN NO SUBNET LIST HERE, because every
+        # A SILENTLY TRUNCATED SUBNET LIST IS WORSE THAN NO SUBNET LIST HERE, because every
         # number this cmdlet reports is derived from it: a short read makes SubnetCount wrong and
         # NoSubnets FALSELY TRUE, which is the single finding the cmdlet exists to surface. A
         # DirectorySearcher stops at SizeLimit without saying so, so the limit is set high and the
         # hit is DETECTED rather than trusted. Production estates really do have many subnets --
         # the lab has none, so this could never have shown up there (measured 2026-08-28).
-        # ⛔ THE FLAG, NOT `.Count -ge $limit`. The searches over-fetch by one so the extra row IS
+        # THE FLAG, NOT `.Count -ge $limit`. The searches over-fetch by one so the extra row IS
         # the signal, which means a count that merely EQUALS the limit is a COMPLETE result -- and
         # the count comparison cannot tell that apart from a truncated one, so it refuses on
         # perfectly good data. Reset immediately before the read whose truncation is being
@@ -302,7 +302,7 @@ function Get-AdmSite {
                 SubnetCount       = $subnets.Count
                 Servers           = $servers
                 ServerCount       = $servers.Count
-                # ⭐ The two states worth seeing at a glance -- but ⛔ NoSubnets is $null, meaning
+                # The two states worth seeing at a glance -- but NoSubnets is $null, meaning
                 # UNKNOWN, when the subnet read was truncated. If we could not see every subnet we
                 # cannot say this site has none, and "unknown" is a distinct answer from "none"
                 # exactly as it is in the scan.
@@ -325,17 +325,17 @@ function Get-AdmSubnet {
       The subnet-centric view, and a different question from Get-AdmSite rather than a detail of
       it -- which is why it is a separate cmdlet.
 
-      ⭐ IT CAN SHOW WHAT A SITE LISTING CANNOT. A subnet whose siteObject is empty belongs to no
+      IT CAN SHOW WHAT A SITE LISTING CANNOT. A subnet whose siteObject is empty belongs to no
       site, so it appears under no site anywhere and is invisible to any view that walks sites and
       lists their subnets. Clients in that range are assigned to no site and then pick a domain
       controller essentially at random. Orphaned is that case, named.
 
-      ⚠ AN EMPTY RESULT HERE IS A REAL ANSWER. Plenty of forests define no subnets at all -- which
+      AN EMPTY RESULT HERE IS A REAL ANSWER. Plenty of forests define no subnets at all -- which
       is itself the finding, because it means site assignment is not working for anybody. Compare
       with Get-AdmSite, where an empty result is never right: every forest has at least
       Default-First-Site-Name, so zero sites means the read failed.
 
-      ⛔ IT REFUSES TO RETURN A SHORT LIST QUIETLY. A DirectorySearcher stops at its size limit
+      IT REFUSES TO RETURN A SHORT LIST QUIETLY. A DirectorySearcher stops at its size limit
       without saying so, and a truncated subnet list looks exactly like a complete one -- so a
       real estate, which has many subnets, would silently lose the tail and any "which subnet is
       missing a site" answer computed from it would be wrong. If the limit is reached this throws
@@ -414,16 +414,16 @@ function Get-AdmGpo {
       container that can carry a gPLink -- the domain root, every OU, and every site -- to build
       the reverse map. No GPMC and no RSAT.
 
-      ⭐ UNLINKED GPOs ARE THE POINT. A GPO linked nowhere applies to nobody, and estates
+      UNLINKED GPOs ARE THE POINT. A GPO linked nowhere applies to nobody, and estates
       accumulate them: superseded policies kept "just in case", half-finished ones, copies made
       before a change. They are indistinguishable from live policy in any list that does not do
       this join, which is why people are afraid to delete any of them.
 
-      ⚠ A LINK CAN BE DISABLED, AND THAT STILL COUNTS AS A LINK. Enabled and Enforced are
+      A LINK CAN BE DISABLED, AND THAT STILL COUNTS AS A LINK. Enabled and Enforced are
       reported per link rather than collapsed, because a GPO whose only link is disabled is
       applying nothing while looking linked.
 
-      ⛔ THIS DOES NOT COMPUTE RESULTANT POLICY. Which settings actually win for a given user on a
+      THIS DOES NOT COMPUTE RESULTANT POLICY. Which settings actually win for a given user on a
       given machine depends on link order, enforcement, block-inheritance, security filtering, WMI
       filters and loopback -- that is what gpresult on the target machine answers. This reports
       the links, honestly, and does not imply more.
@@ -437,13 +437,13 @@ function Get-AdmGpo {
         [Parameter(Mandatory)][string]$Target,
         [string]$Identity,
         [string]$Tier,
-        # ⛔ A PARAMETER SO THE REFUSAL CAN BE TESTED. This was hardcoded, which made the most
+        # A PARAMETER SO THE REFUSAL CAN BE TESTED. This was hardcoded, which made the most
         # important safety behaviour in this cmdlet unexercisable: no estate reachable from here
         # has 50000 gPLink-bearing containers, so the throw below had never run and could not be
         # made to run. A guard nobody can fire is a guard nobody knows works -- the same shape as
         # the `0 -ge 1500` check that sat in the privileged audit looking like protection.
         #
-        # ⚠ Lower it deliberately to exercise the refusal, and derive the value from a live count
+        # Lower it deliberately to exercise the refusal, and derive the value from a live count
         # rather than typing one: a fixed small number only truncates depending on what the domain
         # happens to hold that minute, which is exactly how the delegation harness fooled itself.
         [int]$LinkLimit = 50000,
@@ -469,12 +469,12 @@ function Get-AdmGpo {
         # --- build the reverse link map --------------------------------------------------------
         # Everything in the domain partition that carries a gPLink: the domain head and the OUs.
         #
-        # ⛔ TRUNCATION HERE PRODUCES THE MOST DANGEROUS WRONG ANSWER IN THIS FILE. Every link this
+        # TRUNCATION HERE PRODUCES THE MOST DANGEROUS WRONG ANSWER IN THIS FILE. Every link this
         # read misses turns a LIVE policy into one reported as Unlinked -- and Unlinked is exactly
         # the filter someone uses to decide what is safe to delete. A short read would hand you a
         # list of in-force GPOs labelled as dead configuration. So the limit is high and reaching
         # it is a refusal, not a silent shrug.
-        # ⭐ STICKY IS EXACTLY WHAT IS WANTED HERE. One reset before the first link search, one
+        # STICKY IS EXACTLY WHAT IS WANTED HERE. One reset before the first link search, one
         # check after the last, and EITHER of them being truncated is caught without tracking the
         # two separately -- which is the whole reason the flag does not clear on entry.
         $linkLimit = $LinkLimit
@@ -536,7 +536,7 @@ function Get-AdmGpo {
                 Links             = $links
                 LinkCount         = $links.Count
                 EnabledLinkCount  = $activeLinks.Count
-                # ⭐ The two cleanup cases, named so they can be filtered on directly.
+                # The two cleanup cases, named so they can be filtered on directly.
                 Unlinked          = ($links.Count -eq 0)
                 LinkedButInactive = (($links.Count -gt 0) -and ($activeLinks.Count -eq 0))
                 WhenCreated       = Get-AdmRawProp $g 'whencreated'

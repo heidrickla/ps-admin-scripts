@@ -7,7 +7,7 @@
   works from a machine outside the forest with no RSAT. Reporting is the default and changes
   nothing; every mode that writes asks first.
 
-  ⚠⚠ READ THIS BEFORE USING -DisableStale.
+  READ THIS BEFORE USING -DisableStale.
   "Last logon" here is lastLogonTimestamp, which Active Directory replicates LAZILY -- by default
   it only advances when a logon is more than about 9-14 days newer than the stored value. So the
   figure can be up to roughly 14 days OLDER than the truth, and an account that signed in last
@@ -16,11 +16,11 @@
   attribute, lastLogon, is per-domain-controller and never replicated, so reading it properly
   means querying every DC and taking the newest -- which this script does not do.
 
-  ⚠ Built-in accounts (krbtgt, Guest, Administrator, DefaultAccount) are EXCLUDED from stale
+  Built-in accounts (krbtgt, Guest, Administrator, DefaultAccount) are EXCLUDED from stale
   results by default. They never log in interactively, so a naive sweep flags them every time --
   and disabling krbtgt breaks Kerberos for the whole domain. -IncludeBuiltIn overrides that.
 
-  ⚠ Password expiry is computed from the DEFAULT DOMAIN POLICY. Fine-grained password policies
+  Password expiry is computed from the DEFAULT DOMAIN POLICY. Fine-grained password policies
   (PSOs) can give specific users a different schedule, and this does not read them.
 
 .EXAMPLE

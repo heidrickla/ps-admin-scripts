@@ -19,7 +19,7 @@
                Groups are found by well-known RID, not by name, so this works on a
                non-English domain where the group is called Domanen-Admins.
 
-  Primary group ⭐ A user whose primaryGroupID is 512 IS a domain admin and does NOT appear in the
+  Primary group A user whose primaryGroupID is 512 IS a domain admin and does NOT appear in the
                group's member list. Nothing that reads membership the obvious way will see them.
                It is a real privilege-hiding technique and a real misconfiguration; both are found
                here.
@@ -48,12 +48,12 @@
   krbtgt       The age of the krbtgt password, because that number is the lifetime of any golden
                ticket already minted against this domain.
 
-  ⚠ WHAT IT DOES NOT DO. It does not read ACLs on the domain head, so rights delegated directly
+  WHAT IT DOES NOT DO. It does not read ACLs on the domain head, so rights delegated directly
   (DCSync via Replicating Directory Changes, or write access to an OU) are NOT covered -- those
   are a real takeover path and need a different tool. It does not read GPO permissions. It does
   not evaluate password quality. A clean report here is not a clean bill of health.
 
-  ⚠ It reads a lot of the directory. Run it with a READ credential.
+  It reads a lot of the directory. Run it with a READ credential.
 
 .EXAMPLE
   .\Get-AdPrivilegedAccess.ps1 -Target corp.example.com
@@ -137,14 +137,14 @@ function Get-Age {
     try { [math]::Round(($now - [datetime]::FromFileTimeUtc($n)).TotalDays, 1) } catch { $null }
 }
 
-# ⛔ EVERY READ IN THIS AUDIT GOES THROUGH HERE, WHICH IS WHY THE TRUNCATION CHECK LIVES HERE.
+# EVERY READ IN THIS AUDIT GOES THROUGH HERE, WHICH IS WHY THE TRUNCATION CHECK LIVES HERE.
 # This script's answer is largely the ABSENCE of findings: no unconstrained delegation, no
 # roastable accounts, no adminCount orphans. An object past the size limit is never examined and
 # so can never be reported -- a truncated audit does not look short, it looks CLEAN. Recorded as
 # unchecked coverage, which already drives the exit-30 path, rather than silently narrowing the
 # scope of a security report.
 #
-# ⚠ The results are BUFFERED rather than streamed, because the flag can only be read once the
+# The results are BUFFERED rather than streamed, because the flag can only be read once the
 # enumeration has finished. That is the price of noticing.
 function Search-Dir {
     param([string]$Filter, [string[]]$Properties, [string]$SearchBase, [int]$Max = 0)
@@ -179,7 +179,7 @@ if (-not $domainSid) {
     Note-Unchecked 'the domain SID' 'the domain object did not return a readable objectSid -- every domain-relative group (Domain Admins, Enterprise Admins, Schema Admins) is therefore UNCHECKED'
 }
 
-# Well-known privileged groups. ⭐ BY RID, NOT BY NAME -- these groups are LOCALISED, so a filter
+# Well-known privileged groups. BY RID, NOT BY NAME -- these groups are LOCALISED, so a filter
 # on 'Domain Admins' silently finds nothing on a German or French domain and reports a clean
 # result for the most privileged group in the forest. Domain-relative RIDs need the domain SID;
 # the BUILTIN ones are the same constant in every domain on earth.
@@ -224,7 +224,7 @@ $privileged = @{}
 
 if (Use-Section 'Membership') {
 
-    # ⭐ PRE-PASS: resolve every Tier 0 group FIRST, so the walk can tell the difference between
+    # PRE-PASS: resolve every Tier 0 group FIRST, so the walk can tell the difference between
     # nesting that hides privilege and nesting that IS the product's own design.
     #
     # Active Directory ships with Domain Admins and Enterprise Admins nested inside
@@ -286,7 +286,7 @@ if (Use-Section 'Membership') {
                 return
             }
 
-            # ⛔ THE CHECK THAT USED TO BE HERE COULD NEVER FIRE, and it was guarding the most
+            # THE CHECK THAT USED TO BE HERE COULD NEVER FIRE, and it was guarding the most
             # important read in this script. It tested `$members.Count -ge 1500` -- but past 1500
             # AD does not return a SHORT list, it RENAMES the attribute to `member;range=0-1499`,
             # so a plain read finds no `member` property and hands back ZERO. The count is 0, the
@@ -361,7 +361,7 @@ if (Use-Section 'Membership') {
 
         Expand-Group -GroupObject $group -Path @($groupName) -Depth 0
 
-        # ⭐ primaryGroupID. A user whose PRIMARY group is this one is a full member and is NOT in
+        # primaryGroupID. A user whose PRIMARY group is this one is a full member and is NOT in
         # the member attribute -- the walk above cannot see them by construction. It is how an
         # attacker hides a domain admin, and also how a badly-scripted account creation makes one
         # by accident.
@@ -407,7 +407,7 @@ if (Use-Section 'Delegation') {
         $unc = @(Search-Dir -Filter "(userAccountControl:1.2.840.113556.1.4.803:=$UAC_TRUSTED_FOR_DELEG)" -Properties $PrincipalProps)
         foreach ($o in $unc) {
             $name = [string](Get-AdmRawProp $o 'samaccountname')
-            # ⛔ A DOMAIN CONTROLLER HAS THIS BY DESIGN and is not a finding. Reporting every DC
+            # A DOMAIN CONTROLLER HAS THIS BY DESIGN and is not a finding. Reporting every DC
             # here would bury the one host that matters under noise.
             if (Test-Uac (Get-AdmRawProp $o 'useraccountcontrol' 0) $UAC_SERVER_TRUST) { continue }
             Add-Finding -Severity 'critical' -Category 'Delegation' -Principal $name `

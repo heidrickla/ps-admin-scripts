@@ -4,7 +4,7 @@ Set-StrictMode -Version 2.0
 
 # The logic behind Get-AdPrivilegedAccess, Find-StaleComputers and Invoke-AdmSweep, tested offline.
 #
-# ⛔ WHY NOT ALL AGAINST A REAL DOMAIN: the interesting cases are a hidden nesting chain, a
+# WHY NOT ALL AGAINST A REAL DOMAIN: the interesting cases are a hidden nesting chain, a
 # duplicate SPN spanning two forests, and a forest that will not answer -- none of which a
 # single healthy lab domain can produce on demand. The nesting walk WAS proven against a lab domain controller by
 # building the chain and tearing it down (2026-08-27); what is pinned here is the scoring, which
@@ -32,7 +32,7 @@ Check 'a real byte[] converts' {
     (ConvertTo-AdmSidString -Raw $sidBytes) -eq 'S-1-5-21-1-2-3-512'
 }
 Check 'OBJECT[] OF BYTE converts -- the shape a search really returns' {
-    # ⛔ THE REGRESSION THAT MATTERS. A DirectorySearcher property collection comes back as
+    # THE REGRESSION THAT MATTERS. A DirectorySearcher property collection comes back as
     # System.Object[] whose elements are System.Byte, NOT as byte[]. Two call sites had written
     # `if ($Raw -is [byte[]])`, which is FALSE here, and fell through to [string]$Raw -- yielding
     # "1 5 0 0 0 ...". Find-AdDuplicates printed that where a SID belonged, and the privilege
@@ -174,7 +174,7 @@ function Test-SweepOutcome { param([int]$Code) if ($Code -ne 0 -and $Code -ne 10
 Check 'exit 0 is ok'                              { (Test-SweepOutcome 0)  -eq 'ok' }
 Check 'exit 10 (found something) is ok'           { (Test-SweepOutcome 10) -eq 'ok' }
 Check 'EXIT 30 IS FAILED, NOT CLEAN' {
-    # ⛔ The bug this pins. The house scripts DIAGNOSE their own failures instead of throwing --
+    # The bug this pins. The house scripts DIAGNOSE their own failures instead of throwing --
     # an unreachable DC is recorded as unchecked and the script exits 30 -- so nothing reaches
     # the sweep's catch block, and two dead forests were reported as healthy domains that simply
     # found nothing. Measured 2026-08-27 against a domain pointed at an address with no DC.
@@ -198,7 +198,7 @@ function Group-CrossDomain {
 }
 
 Check 'a collision spanning TWO forests is found' {
-    # ⭐ The case no single-domain scan can reach: a DC enforces SPN uniqueness only within its
+    # The case no single-domain scan can reach: a DC enforces SPN uniqueness only within its
     # own domain, so neither of these could have refused it.
     $r = @(Group-CrossDomain @{ 'mssqlsvc/db1:1433' = @('corp\svc-a', 'plant\svc-b') })
     $r.Count -eq 1 -and $r[0].CrossDomain -and $r[0].Domains.Count -eq 2

@@ -1,6 +1,6 @@
 # Public/Recycle.ps1 -- finding and restoring deleted objects.
 #
-# ⛔ THE SINGLE MOST IMPORTANT THING IN THIS FILE: whether the AD Recycle Bin is ENABLED changes
+# THE SINGLE MOST IMPORTANT THING IN THIS FILE: whether the AD Recycle Bin is ENABLED changes
 # what "restore" even means, and the difference is not cosmetic.
 #
 #   Recycle Bin ENABLED   -- a deleted object keeps its attributes and its group memberships for
@@ -14,17 +14,17 @@
 # restore REFUSES to run against a tombstone unless the caller says explicitly that a stripped
 # object is what they want. That refusal is the point of the file.
 #
-# ✔ VERIFICATION STATUS, 2026-08-28, measured on a lab forest:
+# VERIFICATION STATUS, 2026-08-28, measured on a lab forest:
 #   Test-AdmRecycleBinEnabled  -- verified; the bin is DISABLED on that forest
 #   Get-AdmDeletedObject       -- verified against 65 real tombstones, names recovered correctly
 #                                 from mangled RDNs, classes correct including an OU
 #   Restore-AdmObject          -- verified on the TOMBSTONE path end to end: refused without
 #                                 -AcceptTombstone, restored with it, came back in its ORIGINAL
 #                                 OU and DISABLED, and left the bin
-#   ⚠ THE FULL-RESTORE BRANCH (Recycle Bin ON) IS STILL UNVERIFIED. It cannot be tested on this
+#   THE FULL-RESTORE BRANCH (Recycle Bin ON) IS STILL UNVERIFIED. It cannot be tested on this
 #     forest at all, because the bin is off there.
 #
-# ⛔ DO NOT ENABLE THE RECYCLE BIN ON THE LAB TO TEST IT. Enabling is forest-wide and
+# DO NOT ENABLE THE RECYCLE BIN ON THE LAB TO TEST IT. Enabling is forest-wide and
 # IRREVERSIBLE -- it would permanently change the forest the tests run against, and that is the
 # forest owner's call, not a test fixture decision.
 
@@ -77,7 +77,7 @@ function Test-AdmRecycleBinEnabled {
 # deleted" rather than "you did not ask to see them". Invoke-AdmAdsiSearch deliberately does not
 # set it, so this file does its own search.
 #
-# ⛔ THE SEARCH BASE IS THE DOMAIN ROOT, NOT "CN=Deleted Objects". This looks like the wrong base
+# THE SEARCH BASE IS THE DOMAIN ROOT, NOT "CN=Deleted Objects". This looks like the wrong base
 # and is the only one that works: .Tombstone is a property of the SEARCHER, and by the time it is
 # set the base DirectoryEntry has already been bound WITHOUT the Show Deleted Objects control.
 # CN=Deleted Objects is a hidden container that cannot be bound without that control, so FindAll
@@ -132,7 +132,7 @@ function Invoke-AdmDeletedSearch {
     } finally { Close-AdmDirectoryEntry $root }
 }
 
-# ⛔ A DELETED OBJECT CANNOT BE WRITTEN THROUGH System.DirectoryServices AT ALL, and this is the
+# A DELETED OBJECT CANNOT BE WRITTEN THROUGH System.DirectoryServices AT ALL, and this is the
 # single most surprising thing in this file. Everything else in the module uses DirectoryEntry;
 # the restore cannot. Measured on a lab domain controller, 2026-08-28, by isolating three cases against a real
 # tombstone:
@@ -193,7 +193,7 @@ function Get-AdmDeletedObject {
       Reads CN=Deleted Objects with the Show Deleted Objects control. Without that control the
       container looks empty, which reads as "nothing was deleted" rather than "you did not ask".
 
-      ⚠ WHAT COMES BACK DEPENDS ON THE RECYCLE BIN. With it enabled these are full objects. With
+      WHAT COMES BACK DEPENDS ON THE RECYCLE BIN. With it enabled these are full objects. With
       it disabled they are tombstones -- name and SID and little else, with group memberships
       already gone. RecycleBinEnabled is reported on every row so the difference is never implicit.
 
@@ -219,7 +219,7 @@ function Get-AdmDeletedObject {
         RecycleBinEnabled  forest-wide, and it decides what a restore actually returns
         Restorable         'fully', or a sentence saying the memberships are already gone
 
-      ⚠ Name on a TOMBSTONE is derived, not read. With the Recycle Bin on, msDS-LastKnownRDN
+      Name on a TOMBSTONE is derived, not read. With the Recycle Bin on, msDS-LastKnownRDN
       holds the original. With it off that attribute does not exist, so the name is recovered by
       cutting the mangled RDN "<original>\0ADEL:<guid>" at its marker -- where \0A is a literal
       newline, not the two characters backslash and zero.
@@ -268,7 +268,7 @@ function Get-AdmDeletedObject {
                                   'objectclass', 'objectsid', 'whenchanged', 'whencreated', 'samaccountname'))
 
         foreach ($r in $rows) {
-            # ⛔ NOT filtered with (lastKnownParent=*), which would be the obvious way to exclude
+            # NOT filtered with (lastKnownParent=*), which would be the obvious way to exclude
             # the container: an object whose PARENT was also deleted has no lastKnownParent, and
             # those are precisely the ones that need an explicit -DestinationPath to restore. Drop
             # the container by name instead, so orphaned tombstones survive the filter.
@@ -320,17 +320,17 @@ function Restore-AdmObject {
     .DESCRIPTION
       Clears isDeleted and moves the object back to its last known parent, or to -DestinationPath.
 
-      ⛔ IT REFUSES WHEN THE RECYCLE BIN IS DISABLED unless -AcceptTombstone is given. Restoring a
+      IT REFUSES WHEN THE RECYCLE BIN IS DISABLED unless -AcceptTombstone is given. Restoring a
       tombstone returns an object with the correct name and SID and almost nothing else -- every
       group membership was destroyed at deletion time and is not coming back. That restored
       account cannot do the job it could yesterday, and it LOOKS restored, which is why the
       refusal is explicit rather than a warning someone scrolls past.
 
-      ⚠ RESTORING DOES NOT RE-ENABLE. A restored user account comes back DISABLED and must be
+      RESTORING DOES NOT RE-ENABLE. A restored user account comes back DISABLED and must be
       enabled separately with Set-AdmUserEnabled, deliberately: an account reappearing already
       able to log on is not something a restore should decide on its own.
 
-      ⚠ Its password is not restored in a usable state either. Expect to reset it.
+      Its password is not restored in a usable state either. Expect to reset it.
     .EXAMPLE
       Restore-AdmObject -Target corp.example.com -Identity jsmith
     #>
@@ -372,7 +372,7 @@ function Restore-AdmObject {
             throw "'$($obj.Name)' has no lastKnownParent -- its parent container was deleted too. Restore the parent first, or pass -DestinationPath to say where it should go."
         }
 
-        # ⛔ NOT ALWAYS "CN=". An organizationalUnit's RDN prefix is OU=, and building CN=<name>
+        # NOT ALWAYS "CN=". An organizationalUnit's RDN prefix is OU=, and building CN=<name>
         # for one is rejected with a naming-violation error that says nothing about which prefix
         # was expected -- the same trap Rename-AdmObject handles by reading the prefix off the
         # existing DN. Here the object's live DN is gone, so the class is what decides.
@@ -383,7 +383,7 @@ function Restore-AdmObject {
         # The restore itself: clear isDeleted and set the new DN in ONE commit. They cannot be
         # separated -- the directory rejects clearing isDeleted without also giving the object a
         # live distinguished name to occupy.
-        # ⛔ S.DS.Protocols, NOT DirectoryEntry -- see New-AdmLdapConnection for the measurement.
+        # S.DS.Protocols, NOT DirectoryEntry -- see New-AdmLdapConnection for the measurement.
         # The two modifications must go in ONE request: the directory rejects clearing isDeleted
         # without simultaneously giving the object a live distinguished name to occupy.
         $conn = New-AdmLdapConnection -Context $ctx

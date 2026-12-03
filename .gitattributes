@@ -2,7 +2,7 @@
 # handled as they always have been, and adding eol rules now would rewrite files nobody asked to
 # change.
 
-# ⛔ THE WRITE-CAPABLE LIVE SUITE DOES NOT SHIP.
+# THE WRITE-CAPABLE LIVE SUITE DOES NOT SHIP.
 #
 # tools/New-AdmPackage.ps1 builds the release zip from `git archive`, which takes every TRACKED
 # file. That zip is the thing somebody carries to a client site on a USB stick -- so without this
@@ -14,6 +14,6 @@
 # point at anything -- including production. That is the distinction, and it is worth keeping
 # sharp: read-only ships everywhere, write-capable ships nowhere.
 #
-# ⚠ The file stays TRACKED and versioned -- this excludes it from the export, not from the repo.
+# The file stays TRACKED and versioned -- this excludes it from the export, not from the repo.
 # Anyone working on the toolkit has it; anyone handed a release does not.
 tests/live/Verify-AdmWritePaths.ps1 export-ignore

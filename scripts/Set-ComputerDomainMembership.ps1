@@ -3,19 +3,19 @@
   Join or leave a domain, rename the machine, manage its AD group membership, and set up time.
 
 .DESCRIPTION
-  ⚠ THIS ONE RUNS ON THE MACHINE IT CHANGES. Every other script here talks to a directory over
+  THIS ONE RUNS ON THE MACHINE IT CHANGES. Every other script here talks to a directory over
   LDAP from wherever you are; this one joins, renames and reconfigures the computer it is
   executed on. Group membership is the exception -- that is an LDAP write against the domain, and
   goes through the credential store like everything else.
 
-  ⛔ THE MOST IMPORTANT THING THIS SCRIPT DOES IS REFUSE TO LOCK YOU OUT.
+  THE MOST IMPORTANT THING THIS SCRIPT DOES IS REFUSE TO LOCK YOU OUT.
   When a machine leaves a domain, every domain account stops being able to sign in to it. If the
   local Administrator is disabled or its password is unknown -- the normal state on a
   domain-joined machine -- the machine becomes unreachable the moment it reboots, and the fix is
   a recovery disc. So -Action Leave REQUIRES -LocalAdminPassword, sets it, verifies the account
   is enabled, and proves the credential works BEFORE it unjoins anything.
 
-  ⚠ TIME: A DOMAIN MEMBER SHOULD NOT USE A MANUAL PEER LIST. Domain members take time from the
+  TIME: A DOMAIN MEMBER SHOULD NOT USE A MANUAL PEER LIST. Domain members take time from the
   domain hierarchy, which ultimately comes from the PDC emulator. Pointing every member at an
   external server is a common and damaging misconfiguration -- it competes with the domain
   hierarchy and causes exactly the Kerberos skew failures it looks like it should prevent. So:
@@ -43,7 +43,7 @@
   .\Set-ComputerDomainMembership.ps1 -Action Leave -LocalAdminPassword $p -Restart
 
 .NOTES
-  ⚠ VERIFICATION STATUS, stated plainly: -Action Report and -Action ConfigureNtp were exercised.
+  VERIFICATION STATUS, stated plainly: -Action Report and -Action ConfigureNtp were exercised.
   Join, Leave and Rename CANNOT be tested from the development environment -- doing so would
   unjoin a working machine -- so those paths are written from the documented APIs and are
   UNVERIFIED. Run them on a disposable machine first.

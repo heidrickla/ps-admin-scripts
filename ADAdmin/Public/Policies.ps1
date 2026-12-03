@@ -9,7 +9,7 @@
 # PSO durations are stored the same way the domain policy's are: NEGATIVE 100-nanosecond
 # intervals, as LargeInteger attributes.
 #
-# ⛔ READ THEM WITH A SEARCH, never DirectoryEntry.Properties. A search returns Int64; a
+# READ THEM WITH A SEARCH, never DirectoryEntry.Properties. A search returns Int64; a
 # DirectoryEntry returns a COM object whose ToString is "System.__ComObject", and the resulting
 # blank is silent -- this repo has already been bitten by exactly that on maxPwdAge, where a blank
 # maximum age made "expiring soon" quietly match nothing at all.
@@ -34,18 +34,18 @@ function Get-AdmPasswordSettingsPolicy {
       override the default domain policy for the users and groups they name, and nothing in the
       default policy hints that they exist.
 
-      ⭐ PRECEDENCE IS NOT SENIORITY -- A LOWER NUMBER WINS. msDS-PasswordSettingsPrecedence 1
+      PRECEDENCE IS NOT SENIORITY -- A LOWER NUMBER WINS. msDS-PasswordSettingsPrecedence 1
       beats 10. Read the other way round, which is the natural reading, you conclude the wrong
       policy applies and go and change the one that was never in effect.
 
-      ⭐ AND PRECEDENCE IS NOT THE FIRST TEST. A PSO linked DIRECTLY to a user beats every PSO
+      AND PRECEDENCE IS NOT THE FIRST TEST. A PSO linked DIRECTLY to a user beats every PSO
       linked to a group the user is in, whatever the precedence numbers say. Only among
       group-linked PSOs does precedence decide, and a tie there is broken by the smallest
       objectGUID -- which is effectively arbitrary and is worth eliminating rather than relying on.
       This reports the numbers and the links; for the answer for one account, ask the directory
       itself via the resultant PSO rather than recomputing the rules here.
 
-      ⚠ AppliesTo IS OFTEN THE INTERESTING FIELD. A PSO applying to nothing is dead configuration;
+      AppliesTo IS OFTEN THE INTERESTING FIELD. A PSO applying to nothing is dead configuration;
       one applying to a group whose membership has drifted is a policy nobody knows is in force.
       Both are reported rather than left to be noticed.
     .OUTPUTS
@@ -99,7 +99,7 @@ function Get-AdmPasswordSettingsPolicy {
             # msDS-PSOAppliesTo is multi-valued and absent entirely when the PSO applies to
             # nothing -- which is the case worth surfacing, so it must not throw on the way there.
             #
-            # ⛔ READ THROUGH Get-AdmRangedProp, NOT Get-AdmRawProp. Past ~1500 values the
+            # READ THROUGH Get-AdmRangedProp, NOT Get-AdmRawProp. Past ~1500 values the
             # directory renames the property to `msDS-PSOAppliesTo;range=0-1499`, so a plain read
             # returns $null and this would report Unlinked = TRUE -- "this policy applies to
             # nobody", which is the conclusion someone deletes on. The search-level truncation
@@ -120,7 +120,7 @@ function Get-AdmPasswordSettingsPolicy {
                 MinPasswordAgeDays = ConvertFrom-AdmPsoDuration (Get-AdmRawProp $r 'msds-minimumpasswordage')
                 PasswordHistoryLength = [int](Get-AdmRawProp $r 'msds-passwordhistorylength' 0)
                 ComplexityEnabled = [bool](Get-AdmRawProp $r 'msds-passwordcomplexityenabled' $false)
-                # ⚠ Reversible encryption means the password is recoverable in plaintext. It is
+                # Reversible encryption means the password is recoverable in plaintext. It is
                 # almost never wanted and is reported for exactly that reason.
                 ReversibleEncryptionEnabled = [bool](Get-AdmRawProp $r 'msds-passwordreversibleencryptionenabled' $false)
                 LockoutThreshold  = [int](Get-AdmRawProp $r 'msds-lockoutthreshold' 0)
@@ -128,7 +128,7 @@ function Get-AdmPasswordSettingsPolicy {
                 LockoutObservationWindowMinutes = ConvertFrom-AdmPsoDuration (Get-AdmRawProp $r 'msds-lockoutobservationwindow') -As Minutes
                 AppliesTo         = $applies
                 AppliesToCount    = $applies.Count
-                # ⛔ $null -- UNKNOWN -- rather than a confident $true when the attribute read was
+                # $null -- UNKNOWN -- rather than a confident $true when the attribute read was
                 # cut. "Applies to nobody" is what somebody deletes a policy on, and a partial read
                 # must not be able to assert it. Same three-state shape as NoSubnets.
                 Unlinked          = $(if ($appliesRead.Truncated) { $null } else { $applies.Count -eq 0 })

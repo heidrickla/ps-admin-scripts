@@ -64,7 +64,7 @@ function Set-AdmLogReviewed {
     .SYNOPSIS
       Mark log entries as reviewed, so they drop out of the problem list.
     .DESCRIPTION
-      ⛔ THIS MARKS, IT DOES NOT DELETE. The entry keeps its place in the file and still appears in
+      THIS MARKS, IT DOES NOT DELETE. The entry keeps its place in the file and still appears in
       an unfiltered read; what changes is that it stops counting as something needing attention.
       Deleting individual lines out of a log would make the log worth less than the convenience is
       worth -- and the 7-day rolling cleanup already removes them on its own schedule.
@@ -77,7 +77,7 @@ function Set-AdmLogReviewed {
     #>
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Id')]
     param(
-        # ⛔ [object[]], NOT [string[]]. ConvertFrom-Json turns the ISO timestamp into a [DateTime]
+        # [object[]], NOT [string[]]. ConvertFrom-Json turns the ISO timestamp into a [DateTime]
         # on PowerShell 7 and leaves it a string on 5.1, so callers hand over whichever their
         # runtime produced. Typing this as [string[]] made PowerShell cast a DateTime at the
         # parameter boundary -- to a culture-formatted "08/27/2026 15:30:05" with the sub-second

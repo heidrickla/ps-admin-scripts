@@ -5,7 +5,7 @@
 #   <Name>.ps1       a generated wrapper: -Target, the guard, the log, -WhatIf
 #   <Name>.json      what it came from, its hash at import time, and every finding
 #
-# ⛔ WHY A WRAPPER AND NOT A REWRITE. Splicing a house param block into someone's script means
+# WHY A WRAPPER AND NOT A REWRITE. Splicing a house param block into someone's script means
 # merging two param blocks, and PowerShell allows exactly one, at the top. Every tool that tries
 # this eventually mangles a working script. Keeping the body whole means the import is reviewable
 # as a diff against its source, and reversible by deleting three files.

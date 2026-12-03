@@ -35,7 +35,7 @@ function ConvertFrom-AdmFileTime {
 # userAccountControl bit 2 = ACCOUNTDISABLE.
 function Test-AdmUacDisabled { param([int]$Uac) [bool]($Uac -band 0x2) }
 
-# ⚠ A REAL DIRECTORY ONLY RETURNS ATTRIBUTES THAT ARE SET. An account that has never been locked
+# A REAL DIRECTORY ONLY RETURNS ATTRIBUTES THAT ARE SET. An account that has never been locked
 # has NO lockoutTime property at all -- not an empty one -- so `$Raw.lockouttime` throws under
 # Set-StrictMode 2.0 and takes the whole search down. The mock fixture cannot show this, because
 # fixtures are written with every field present; it appeared on the first real bind to a lab domain controller
@@ -56,18 +56,18 @@ function Get-AdmRawProp {
     $Default
 }
 
-# ⛔ A MULTI-VALUED ATTRIBUTE PAST ~1500 VALUES DOES NOT COME BACK SHORT. IT COMES BACK UNDER A
+# A MULTI-VALUED ATTRIBUTE PAST ~1500 VALUES DOES NOT COME BACK SHORT. IT COMES BACK UNDER A
 # DIFFERENT NAME, so asking for it by its own name returns NOTHING and the object reads as EMPTY.
 # AD renames `member` to `member;range=0-1499` once the group is large, and Get-AdmRawProp $_
 # 'member' then finds no such property and hands back the default. A 3000-member group therefore
 # reported ZERO members, with no error and -- worse, once the truncation flag existed --
 # `truncated: false` actively asserting the empty list was complete.
 #
-# ⚠ THE SEARCH-TRUNCATION FLAG CANNOT SEE THIS. It watches SizeLimit on the SEARCH; this is a
+# THE SEARCH-TRUNCATION FLAG CANNOT SEE THIS. It watches SizeLimit on the SEARCH; this is a
 # per-attribute limit inside a single row, and the search returned exactly the one row it was
 # asked for. Two different limits, and only one of them was being watched.
 #
-# ⭐ NO EXTRA QUERY. The first window is already in the result, just under the ranged name -- so
+# NO EXTRA QUERY. The first window is already in the result, just under the ranged name -- so
 # this costs a property-name scan on the uncommon path and nothing at all on the common one.
 # `Get-AdmRangedAttribute` walks every window when the whole set is genuinely needed; this is for
 # the grid reads where the first window plus an honest "there are more" is the right answer.
@@ -108,7 +108,7 @@ function Get-AdmRangedProp {
     $out
 }
 
-# ⛔ THE ONLY CORRECT WAY TO READ A SID OUT OF THIS MODULE'S SEARCH RESULTS.
+# THE ONLY CORRECT WAY TO READ A SID OUT OF THIS MODULE'S SEARCH RESULTS.
 #
 # A DirectorySearcher property collection hands binary attributes back as a COLLECTION, and
 # Invoke-AdmAdsiSearch normalises that to System.Object[] whose elements happen to be System.Byte.
@@ -122,7 +122,7 @@ function Get-AdmRangedProp {
 # Find-AdDuplicates printed byte soup for sIDHistory, and the privileged-access audit built
 # "<bytes>-512" as a filter, matched nothing, and reported Domain Admins as empty.
 #
-# ⚠ A UNIT TEST THAT PASSES A REAL [byte[]] CANNOT CATCH THIS. It has to pass Object[] of Byte,
+# A UNIT TEST THAT PASSES A REAL [byte[]] CANNOT CATCH THIS. It has to pass Object[] of Byte,
 # which is what the directory actually returns.
 function ConvertTo-AdmSidString {
     <#
@@ -164,7 +164,7 @@ function ConvertTo-AdmUserObject {
         PasswordLastSet   = ConvertFrom-AdmFileTime (Get-AdmRawProp $Raw 'pwdlastset')
         PasswordNeverExpires = Test-AdmUacPasswordNeverExpires -Uac $uac
         MustChangePassword   = ([string](Get-AdmRawProp $Raw 'pwdlastset' '1') -eq '0')
-        # ⚠ REPLICATED LAZILY. lastLogonTimestamp is deliberately not replicated on every logon --
+        # REPLICATED LAZILY. lastLogonTimestamp is deliberately not replicated on every logon --
         # by default it only advances when the new logon is more than ~9-14 days newer than the
         # stored value. So this can be up to about 14 days OLDER than the truth, and an account
         # that signed in last week may look idle. Fine for a 90-day sweep, dangerous for a 20-day
@@ -221,7 +221,7 @@ function Get-AdmGroup {
     .SYNOPSIS
       Find groups in whichever domain the target belongs to.
     .DESCRIPTION
-      ⚠ The Members list here is NOT reliable above ~1500. AD pages the `member` attribute and
+      The Members list here is NOT reliable above ~1500. AD pages the `member` attribute and
       returns nothing at all past the boundary, so a very large group appears EMPTY. That is
       tolerated in this list view because counting properly costs a search per row. Use
       Get-AdmGroupMember to enumerate, or Get-AdmObjectDetail for an accurate count.
@@ -260,14 +260,14 @@ function Get-AdmGroup {
                     ForEach-Object {
                         # Same rule as users: an empty group has no `member` attribute at all.
                         #
-                        # ⚠ AND THIS LIST IS NOT RELIABLE ABOVE 1500. AD pages `member`, returning
+                        # AND THIS LIST IS NOT RELIABLE ABOVE 1500. AD pages `member`, returning
                         # it as `member;range=0-1499`, so a request for `member` on a larger group
                         # comes back EMPTY rather than truncated -- a 4000-member group looks like
                         # an empty one here. That is tolerated in this LIST view because counting
                         # properly costs one extra search per row and this returns up to 5000 rows.
                         # Anything that needs a true count uses Get-AdmObjectDetail (which counts
                         # by search) or Get-AdmGroupMember (which enumerates by search).
-                        # ⛔ VIA Get-AdmRangedProp, NOT Get-AdmRawProp. Past ~1500 members AD
+                        # VIA Get-AdmRangedProp, NOT Get-AdmRawProp. Past ~1500 members AD
                         # renames the attribute, so a plain read of `member` returns NOTHING and
                         # a 3000-member group reports ZERO. MembersTruncated says which it is.
                         $mem = Get-AdmRangedProp $_ 'member'
@@ -353,13 +353,13 @@ function Get-AdmComputer {
                             OperatingSystemVersion = Get-AdmRawProp $_ 'operatingsystemversion'
                             DistinguishedName = Get-AdmRawProp $_ 'distinguishedname'
                             Enabled = -not (Test-AdmUacDisabled -Uac $uac)
-                            # ⛔ SERVER_TRUST_ACCOUNT (0x2000) marks a DOMAIN CONTROLLER. Disabling
+                            # SERVER_TRUST_ACCOUNT (0x2000) marks a DOMAIN CONTROLLER. Disabling
                             # one of these is not a cleanup, it is an outage -- every staleness
                             # sweep must exclude them, and a DC legitimately looks idle by these
                             # measures because nobody "logs on" to it the way a workstation does.
                             IsDomainController = [bool]($uac -band 0x2000)
                             LastLogonTimestamp = ConvertFrom-AdmFileTime (Get-AdmRawProp $_ 'lastlogontimestamp')
-                            # ⭐ THE BETTER STALENESS SIGNAL FOR A COMPUTER. A live domain member
+                            # THE BETTER STALENESS SIGNAL FOR A COMPUTER. A live domain member
                             # rotates its own machine-account password every 30 days by default,
                             # and that write replicates normally -- unlike lastLogonTimestamp,
                             # which is deliberately lazy and can be ~14 days behind. A machine
@@ -456,7 +456,7 @@ function Set-AdmComputerEnabled {
       Separate from Set-AdmUserEnabled because that one filters on (objectCategory=person), which
       a computer object is not -- pointing it at a machine returns "No object matching".
 
-      ⛔ IT REFUSES TO DISABLE A DOMAIN CONTROLLER, and the refusal lives HERE rather than in the
+      IT REFUSES TO DISABLE A DOMAIN CONTROLLER, and the refusal lives HERE rather than in the
       calling script on purpose: this is the one mistake in a computer-cleanup sweep that is an
       outage rather than an inconvenience, and a check in one caller does not protect the next
       caller. A DC also looks idle by every measure a staleness sweep uses -- nobody interactively
@@ -528,7 +528,7 @@ function Reset-AdmUserPassword {
         $ctx = Get-AdmTargetContext -Target $Target -Tier $Tier -UseDnsLookup:$UseDnsLookup
         if (-not $PSCmdlet.ShouldProcess("$Identity @ $($ctx.Domain.DnsDomain)", 'Reset password')) { return }
 
-        # ⚠ No warning here about port 389 any more, and that is a CORRECTION. This used to warn
+        # No warning here about port 389 any more, and that is a CORRECTION. This used to warn
         # that AD refuses password changes over plain LDAP -- which is the wrong explanation and
         # was measured wrong: the connection on 389 is SEALED (encrypted), and writing unicodePwd
         # over it works against a real DC. What actually failed before was ADSI's SetPassword
@@ -622,7 +622,7 @@ function Test-AdmDomain {
         $root = New-AdmDirectoryEntry -Domain $ctx.Domain -Credential $ctx.Credential
         try {
             # RefreshCache() forces the bind AND raises the real directory error.
-            # ⚠ Do NOT force it by reading a property instead: on a failed bind `.Properties` is
+            # Do NOT force it by reading a property instead: on a failed bind `.Properties` is
             # a NULL collection, so `$root.Properties['x']` throws "Cannot index into a null
             # array" -- a PowerShell error that replaces the directory's own and makes every
             # connection failure land as UNRECOGNISED. Measured against a lab domain controller over LDAPS, 2026-08-27.

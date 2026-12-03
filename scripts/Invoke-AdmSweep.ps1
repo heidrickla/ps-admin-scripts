@@ -8,19 +8,19 @@
   and the answers stitched together by hand. This does that: one run, one table, one CSV, with a
   Domain column on every row.
 
-  ⭐ IT ALSO FINDS THINGS NO SINGLE-DOMAIN RUN CAN. -CrossDomain does not merely concatenate
+  IT ALSO FINDS THINGS NO SINGLE-DOMAIN RUN CAN. -CrossDomain does not merely concatenate
   per-domain reports; it collects the raw values from every domain and groups them GLOBALLY.
   Duplicate SPNs are the case that matters: a domain controller enforces SPN uniqueness within
   its OWN domain and cannot see any other, so a single-domain scan is structurally incapable of
   finding a collision that spans two of them -- and that is where the real ones are. The same
   applies to SID history, which exists precisely because objects moved between domains.
 
-  ⛔ ONE FOREST FAILING MUST NOT STOP THE SWEEP. A domain that is unreachable, has no credential,
+  ONE FOREST FAILING MUST NOT STOP THE SWEEP. A domain that is unreachable, has no credential,
   or whose script throws is recorded as FAILED and the sweep continues. The summary at the end
   says exactly which domains produced the results, so a partial sweep can never be mistaken for
   a complete one -- and the exit code distinguishes the two.
 
-  ⚠ A domain that failed is UNKNOWN, not clean. If you are sweeping for a problem and three
+  A domain that failed is UNKNOWN, not clean. If you are sweeping for a problem and three
   forests would not answer, the correct reading is "found none in sixteen of twenty".
 
 .EXAMPLE
@@ -40,9 +40,9 @@
     30  every domain answered, nothing found, but at least one was read only IN PART -- so
         "nothing found" could not be established and this is NOT a clean estate
 
-  ⛔ 30 EXISTS BECAUSE A COLLISION IS FOUND BY COMPARING TWO HOLDERS. If one domain's read is cut
+  30 EXISTS BECAUSE A COLLISION IS FOUND BY COMPARING TWO HOLDERS. If one domain's read is cut
   at the size limit, every pair with a leg in that domain is never compared, so the collision does
-  not appear -- and this sweep's whole answer is the ABSENCE of collisions. ⭐ Cross-domain makes
+  not appear -- and this sweep's whole answer is the ABSENCE of collisions. Cross-domain makes
   that worse rather than better: one cut domain out of twenty silently removes pairs whose OTHER
   leg was read perfectly. Exiting 0 there would assert a clean estate on the strength of a partial
   read of one member of it.
@@ -114,7 +114,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Script') {
             foreach ($k in $Arguments.Keys) { $splat[$k] = $Arguments[$k] }
             if ($Tier -and -not $splat.ContainsKey('Tier')) { $splat['Tier'] = $Tier }
 
-            # ⛔ RESET FIRST. $LASTEXITCODE is sticky: a script that returns without calling `exit`
+            # RESET FIRST. $LASTEXITCODE is sticky: a script that returns without calling `exit`
             # leaves the PREVIOUS script's code in place, so without this a healthy domain
             # inherits the last failure and vice versa.
             $global:LASTEXITCODE = 0
@@ -125,21 +125,21 @@ if ($PSCmdlet.ParameterSetName -eq 'Script') {
             $result = & $path @splat
             $childCode = $LASTEXITCODE
 
-            # ⛔ CATCHING THE EXCEPTION IS NOT ENOUGH, and assuming it was is how this script
+            # CATCHING THE EXCEPTION IS NOT ENOUGH, and assuming it was is how this script
             # first reported two dead forests as clean. The house scripts DIAGNOSE their own
             # failures rather than throwing -- Get-AdPrivilegedAccess catches an unreachable DC,
             # records it as unchecked and exits 30 -- so nothing reaches this catch block and the
             # domain looked like a healthy one that simply found nothing. The exit code is the
             # only signal that survives: 0 = clean, 10 = found something, anything else = did not
             # complete. Measured against a registered domain pointed at an address with no DC.
-            # ⚠ AND 30 IS ITS OWN BUCKET, not a hard failure. Every house script uses 30 for "ran,
+            # AND 30 IS ITS OWN BUCKET, not a hard failure. Every house script uses 30 for "ran,
             # but at least one thing could NOT be checked" -- a truncated read, an unreachable DC,
             # a section skipped. That is a DIFFERENT state from "did not complete", and it prompts
             # a different action: raise the limit or fix coverage, rather than fix connectivity.
             # Folding them together would make "twenty forests reported nothing" and "sixteen
             # reported nothing and three could not look" produce the same summary line, which is
             # the conflation this file exists to prevent -- one level up from where it started.
-            # ⛔ AND IT DOES NOT `continue`. A domain that exited 30 RAN and printed findings; the
+            # AND IT DOES NOT `continue`. A domain that exited 30 RAN and printed findings; the
             # 30 is about coverage, not about the output. Skipping to the next domain here would
             # throw those findings away while the status line said "it reported what it saw" --
             # a label contradicting its own behaviour, and the more expensive half of the error,
@@ -175,7 +175,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Script') {
             }
         }
         catch {
-            # ⛔ Continue. Twenty forests means something is always down, and a sweep that stops
+            # Continue. Twenty forests means something is always down, and a sweep that stops
             # at the first failure never finishes once.
             Add-Status $d.Name 'FAILED' 0 $_.Exception.Message
             Write-Warning "$($d.Name): $($_.Exception.Message)"
@@ -197,13 +197,13 @@ if ($PSCmdlet.ParameterSetName -eq 'CrossDomain') {
         Write-Verbose "-- collecting from $($d.Name) ($target)"
         try {
             $n = 0
-            # ⛔ ONE RESET FOR BOTH READS, because either being cut has the same consequence and
+            # ONE RESET FOR BOTH READS, because either being cut has the same consequence and
             # the flag is sticky. A collision is found by COMPARING TWO HOLDERS, so a truncated
             # read in ONE domain means every pair with a leg in it is never compared -- and the
             # sweep reports no collision, which is the opposite of the truth on the check whose
             # whole purpose is to find one.
             #
-            # ⭐ CROSS-DOMAIN MAKES THIS WORSE, NOT BETTER. A single-domain miss loses one
+            # CROSS-DOMAIN MAKES THIS WORSE, NOT BETTER. A single-domain miss loses one
             # finding. Here, one cut domain out of twenty silently removes every pair that had
             # a leg in it -- including pairs whose other leg was read perfectly.
             Reset-AdmSearchTruncated
@@ -236,7 +236,7 @@ if ($PSCmdlet.ParameterSetName -eq 'CrossDomain') {
                 }
             }
 
-            # ⚠ 'ok' IS A CLAIM ABOUT COVERAGE, not just about not throwing. A domain whose read
+            # 'ok' IS A CLAIM ABOUT COVERAGE, not just about not throwing. A domain whose read
             # was cut contributed a PREFIX of its holders, so it is not ok -- and calling it ok
             # is what makes the missing collisions invisible.
             if (Get-AdmSearchTruncated) {
@@ -301,7 +301,7 @@ $rows
 
 $failed  = @($status | Where-Object { $_.Outcome -eq 'FAILED' })
 $partial = @($status | Where-Object { $_.Outcome -eq 'PARTIAL' })
-# ⚠ 'ok' ONLY. A PARTIAL domain answered but did not answer FULLY, so counting it in "swept N of
+# 'ok' ONLY. A PARTIAL domain answered but did not answer FULLY, so counting it in "swept N of
 # M" would restore exactly the false completeness the PARTIAL status exists to prevent.
 $ok      = @($status | Where-Object { $_.Outcome -eq 'ok' })
 
@@ -315,10 +315,10 @@ if ($failed.Count) {
     exit 20
 }
 if ($rows.Count) { exit 10 }
-# ⛔ A PARTIAL DOMAIN MUST NOT EXIT 0. Zero here means "every domain answered, nothing found" --
+# A PARTIAL DOMAIN MUST NOT EXIT 0. Zero here means "every domain answered, nothing found" --
 # a positive claim of a clean estate. A domain whose read was cut contributed a prefix of its
 # holders, so every collision with a leg in it went uncompared and is absent rather than absent-
-# because-it-does-not-exist. ⚠ Findings still win: 10 means act on this, and 30 would cast doubt
+# because-it-does-not-exist. Findings still win: 10 means act on this, and 30 would cast doubt
 # on collisions that were genuinely found. Same precedence as Find-AdDuplicates.
 if ($partial.Count) {
     Write-Warning ("INCOMPLETE SWEEP. $($partial.Count) of $($domains.Count) domain(s) were read only in part: " +

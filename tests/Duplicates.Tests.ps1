@@ -4,7 +4,7 @@ Set-StrictMode -Version 2.0
 
 # The duplicate-detection LOGIC, tested offline.
 #
-# ⛔ WHY NOT AGAINST A REAL DOMAIN: a modern DC refuses to create a duplicate SPN at all
+# WHY NOT AGAINST A REAL DOMAIN: a modern DC refuses to create a duplicate SPN at all
 # ("A constraint violation occurred"), so the case this code exists to find CANNOT be staged in a
 # healthy single domain. The real duplicates come from cross-domain collisions and replication,
 # neither of which a one-DC lab can produce. So the grouping is exercised directly, against the

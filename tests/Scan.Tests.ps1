@@ -19,12 +19,12 @@ Import-Module (Join-Path $repo 'ADAdmin\ADAdmin.psd1') -Force
 "== the error catalog =="
 Check 'catalog returns many rows'   { @(Get-AdmErrorCatalog).Count -ge 20 }
 Check 'docs\error-catalog.md has not drifted from the code' {
-    # ⛔ THE DOC SAYS "Do not hand-edit: regenerate it, or the table and the code drift apart" --
+    # THE DOC SAYS "Do not hand-edit: regenerate it, or the table and the code drift apart" --
     # and nothing checked that anyone had. A generated file with an instruction and no check is a
     # file that drifts the first time someone adds a rule in a hurry, and the drift is invisible:
     # both halves keep working, they just stop agreeing.
     #
-    # ⚠ NEWLINES NORMALISED BEFORE COMPARING. The repo is BOM-less UTF-8 with LF in git and CRLF
+    # NEWLINES NORMALISED BEFORE COMPARING. The repo is BOM-less UTF-8 with LF in git and CRLF
     # on disk, and Out-String emits CRLF -- so a raw comparison fails on every line for a reason
     # that has nothing to do with drift.
     $fresh  = (Get-AdmErrorCatalog -AsMarkdown | Out-String).Replace("`r`n", "`n").TrimEnd()

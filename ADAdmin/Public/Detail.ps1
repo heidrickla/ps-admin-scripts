@@ -5,11 +5,11 @@
 # on it, but never look at it. A search result is deliberately narrow so a list of 5000 stays
 # cheap; this is deliberately wide, because it is fetched for exactly one object at a time.
 
-# ⭐ EVERY userAccountControl BIT, NAMED. A raw UAC value is a number an administrator has to go
+# EVERY userAccountControl BIT, NAMED. A raw UAC value is a number an administrator has to go
 # and look up, and the bits that matter most for security -- delegation, pre-authentication,
 # PASSWD_NOTREQD -- are precisely the ones nobody remembers. Named here once so every caller
 # gets the same vocabulary.
-# ⛔ AN ARRAY OF PAIRS, NOT AN [ordered] HASHTABLE KEYED BY THE BIT.
+# AN ARRAY OF PAIRS, NOT AN [ordered] HASHTABLE KEYED BY THE BIT.
 #
 # Indexing an OrderedDictionary with an INTEGER is a POSITIONAL lookup, not a key lookup:
 # `$ordered[0x2]` returns the third entry's value by position, and a bit like 0x1000000 is far
@@ -55,7 +55,7 @@ $script:AdmUacConcerns = @{
     'PASSWD_CANT_CHANGE'             = 'the user cannot change their own password'
 }
 
-# ⛔ `[string]` ON A NUMBER FROM A HEX LITERAL RETURNS THE LITERAL TEXT, NOT THE DIGITS.
+# `[string]` ON A NUMBER FROM A HEX LITERAL RETURNS THE LITERAL TEXT, NOT THE DIGITS.
 #
 #     function A { [CmdletBinding()] param($Value) ... }
 #     A -Value 0x200      ->  $Value.GetType() is Int32, but [string]$Value is "0x200"
@@ -143,7 +143,7 @@ function Get-AdmObjectDetail {
       the EFFECTIVE group membership including nesting, and the fine-grained password policy that
       actually applies to this account rather than the domain default.
 
-      ⚠ Reports what the DIRECTORY says. Two of these values are known to lie in specific ways and
+      Reports what the DIRECTORY says. Two of these values are known to lie in specific ways and
       are labelled where they appear: lastLogonTimestamp replicates lazily and can be ~14 days
       stale, and badPwdCount is per-DC and not replicated at all, so the value here is one DC's
       opinion -- Get-AdLockoutSource is what asks all of them.
@@ -212,7 +212,7 @@ function Get-AdmObjectDetail {
         # A DN is matched exactly; anything else is matched against the three names people
         # actually type.
         #
-        # ⚠ CONSTRAINED TO SECURITY PRINCIPALS. Searching the domain naming context for
+        # CONSTRAINED TO SECURITY PRINCIPALS. Searching the domain naming context for
         # `(name=DC01)` alone also matches the AD-INTEGRATED DNS NODE of the same name, which
         # lives under CN=MicrosoftDNS,CN=System in the same partition -- so asking for a domain
         # controller by name came back "matched more than one object" on a perfectly ordinary
@@ -250,7 +250,7 @@ function Get-AdmObjectDetail {
         [void][int64]::TryParse([string](Get-AdmRawProp $o 'lockouttime' 0), [ref]$lockout)
 
         # --- password state ---------------------------------------------------------------------
-        # ⭐ THE PSO IS READ, not just the domain default. msDS-ResultantPSO is computed by the DC
+        # THE PSO IS READ, not just the domain default. msDS-ResultantPSO is computed by the DC
         # and names the fine-grained policy that actually applies to this account -- which is the
         # one thing a domain-wide maxPwdAge cannot tell you, and the reason "expiring soon" reports
         # built on the default policy quietly get the wrong answer for exactly the accounts that
@@ -301,11 +301,11 @@ function Get-AdmObjectDetail {
         }
 
         # --- effective group membership ----------------------------------------------------------
-        # ⭐ LDAP_MATCHING_RULE_IN_CHAIN (1.2.840.113556.1.4.1941) walks the nesting SERVER-SIDE, so
+        # LDAP_MATCHING_RULE_IN_CHAIN (1.2.840.113556.1.4.1941) walks the nesting SERVER-SIDE, so
         # this is the membership that actually applies rather than the direct memberOf list. The
         # difference is the whole point: nobody is ever added to Domain Admins directly, they are
         # added to a group that is in a group that is in it.
-        # ⛔ RANGED. Past ~1500 groups AD renames `memberOf`, and a plain read then reports the
+        # RANGED. Past ~1500 groups AD renames `memberOf`, and a plain read then reports the
         # account as a member of NOTHING -- which on this panel reads as an unprivileged account.
         $directRanged = Get-AdmRangedProp $o 'memberof'
         $direct = @($directRanged.Values)
@@ -314,7 +314,7 @@ function Get-AdmObjectDetail {
         if (-not $SkipEffectiveGroups -and $dn) {
             try {
                 $dnEsc = $dn -replace '\\', '\5c' -replace '\(', '\28' -replace '\)', '\29' -replace '\*', '\2a'
-                # ⛔ THE LIMIT IS A CORRECTNESS PROBLEM HERE, NOT A DISPLAY ONE. A truncated read
+                # THE LIMIT IS A CORRECTNESS PROBLEM HERE, NOT A DISPLAY ONE. A truncated read
                 # of this list DROPS GROUPS -- and the whole reason to compute effective membership
                 # is to find the privileged one nobody expected. A short list looks like a clean
                 # answer. So: a limit far above any real account's membership, and if it is ever
@@ -352,7 +352,7 @@ function Get-AdmObjectDetail {
             Enabled           = -not (Test-AdmUacDisabled -Uac $uac)
             LockedOut         = ($lockout -gt 0)
             LockedOutSince    = ConvertFrom-AdmFileTime (Get-AdmRawProp $o 'lockouttime')
-            # ⚠ ONE DC'S OPINION. badPwdCount is not replicated; the real answer needs every DC.
+            # ONE DC'S OPINION. badPwdCount is not replicated; the real answer needs every DC.
             BadPasswordCount  = Get-AdmRawProp $o 'badpwdcount'
             BadPasswordTime   = ConvertFrom-AdmFileTime (Get-AdmRawProp $o 'badpasswordtime')
 
@@ -399,7 +399,7 @@ function Get-AdmObjectDetail {
             $detail['GroupScope'] = $gt.Scope
             $detail['GroupKind']  = $gt.Kind
 
-            # ⛔ THE PLAIN `member` READ IS NOT A SHORT LIST PAST 1500 -- IT IS AN EMPTY ONE.
+            # THE PLAIN `member` READ IS NOT A SHORT LIST PAST 1500 -- IT IS AN EMPTY ONE.
             # AD returns the attribute as `member;range=0-1499`, a DIFFERENT property name, so a
             # request for `member` on a large group yields NOTHING. A count taken from it would
             # report a 4000-member group as empty, and a "truncated if count >= 1500" check can
@@ -411,7 +411,7 @@ function Get-AdmObjectDetail {
             $counted = $null; $countTruncated = $false
             try {
                 $dnEsc2 = $dn -replace '\\', '\5c' -replace '\(', '\28' -replace '\)', '\29' -replace '\*', '\2a'
-                # ⚠ A production group can be very large -- Domain Users is every account in the
+                # A production group can be very large -- Domain Users is every account in the
                 # domain. A limit sized against a lab turns this count into a wrong number that
                 # somebody reads as fact, so it is high AND a hit on it is detected.
                 $memLimit = 200000
@@ -421,7 +421,7 @@ function Get-AdmObjectDetail {
                 $counted = $found.Count
                 $countTruncated = [bool](Get-AdmSearchTruncated)
             } catch { }
-            # ⛔ RE-RAISE WHAT THE RESET ABOVE ERASED. Get-AdmRangedProp sets the module flag when
+            # RE-RAISE WHAT THE RESET ABOVE ERASED. Get-AdmRangedProp sets the module flag when
             # the attribute was renamed, and the Reset before the count search then clears it --
             # so without this, a group whose `member` was ranged but whose count search completed
             # would report truncated:false to the CLI envelope. Two different limits share one
@@ -430,7 +430,7 @@ function Get-AdmObjectDetail {
             $detail['MemberCount'] = $counted
             $detail['MembersTruncated'] = $plainRanged.Truncated
             $detail['MemberCountTruncated'] = $countTruncated
-            # ⚠ The search finds members whose memberOf points here. It does NOT find accounts whose
+            # The search finds members whose memberOf points here. It does NOT find accounts whose
             # PRIMARY group this is -- those are members with the same rights and appear in neither
             # `member` nor `memberOf`, by construction.
             $detail['MemberCountNote'] = if ($null -eq $counted) {

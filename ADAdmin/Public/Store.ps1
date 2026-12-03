@@ -154,7 +154,7 @@ function Remove-AdmRecipient {
     .SYNOPSIS
       Drop an admin's ability to unlock FUTURE copies of this store.
     .DESCRIPTION
-      ⚠ THIS IS NOT REVOCATION OF WHAT THEY ALREADY SAW. Removing a wrap stops that passphrase
+      THIS IS NOT REVOCATION OF WHAT THEY ALREADY SAW. Removing a wrap stops that passphrase
       opening THIS file from now on. Anyone who kept an older copy of the file can still open it
       with their old passphrase, and any credential they already read is already disclosed.
       To actually revoke access, rotate the AD credentials held in the store.

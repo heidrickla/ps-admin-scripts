@@ -1,6 +1,6 @@
 # A size limit chosen against a lab is a silent wrong answer waiting for production.
 #
-# ⛔ WHAT THIS SUITE DEFENDS. DirectorySearcher stops at SizeLimit and says NOTHING: you get
+# WHAT THIS SUITE DEFENDS. DirectorySearcher stops at SizeLimit and says NOTHING: you get
 # exactly N rows and no indication that N+900 more existed. Displaying 200 of 3000 rows is a
 # nuisance. Deriving "this site has no subnets", "this GPO is linked nowhere" or "this OU
 # contains 40 objects, delete it" from 200 of 3000 is a WRONG ANSWER SOMEBODY ACTS ON, and it is
@@ -53,7 +53,7 @@ Check 'a limit BELOW the count reports truncation' {
     $rows.Count -eq ($total - 1) -and (Get-AdmSearchTruncated)
 }
 Check 'a limit EQUAL to the count does NOT report truncation' {
-    # ⛔ THE CHECK THAT JUSTIFIES OVER-FETCHING. Every call site used to test `$rows.Count -ge
+    # THE CHECK THAT JUSTIFIES OVER-FETCHING. Every call site used to test `$rows.Count -ge
     # $limit`, which cannot tell "exactly $limit objects exist" from "stopped at $limit" and so
     # cries truncation on a complete answer. Asking the directory for one row more than we return
     # is what makes the two distinguishable.
@@ -69,7 +69,7 @@ Check 'a limit ABOVE the count does not report truncation' {
 
 "== sticky across a cmdlet that searches more than once =="
 Check 'a later untruncated read does NOT clear an earlier truncation' {
-    # ⛔ THE FAILURE MODE THAT MADE THE FLAG STICKY. Get-AdmGroupMember resolves the group, reads
+    # THE FAILURE MODE THAT MADE THE FLAG STICKY. Get-AdmGroupMember resolves the group, reads
     # members, then reads primary-group members. Had each search cleared the flag on entry, a
     # truncated member read followed by a one-row SID lookup would report NOT truncated -- the
     # precise wrong answer this exists to prevent.
@@ -116,7 +116,7 @@ Check 'the OU delete confirmation asks the flag' {
     $src -match 'AT LEAST \$\(\$found\.Count - 1\)' -and $src -match 'Reset-AdmSearchTruncated'
 }
 Check 'every function that reads the flag also resets it' {
-    # ⛔ A Get WITHOUT A RESET READS A STALE FLAG. Sticky is what makes the mechanism correct
+    # A Get WITHOUT A RESET READS A STALE FLAG. Sticky is what makes the mechanism correct
     # through multi-search cmdlets, and it is exactly what makes a missing reset silent: the
     # panel inherits whatever the last unrelated read left behind and cries truncation on a
     # complete answer, or -- worse, if something cleared it -- stays quiet on a cut one. Checked
@@ -146,7 +146,7 @@ Check 'no caller still tests -ge its own limit' {
 }
 
 "== the audit scripts, where the finding IS the absence =="
-# ⛔ THESE FOUR ANSWER LARGELY BY REPORTING NOTHING: no dangerous delegation, no duplicate SPN, no
+# THESE FOUR ANSWER LARGELY BY REPORTING NOTHING: no dangerous delegation, no duplicate SPN, no
 # stale machine, no unconstrained delegation. An object past the size limit is never examined and
 # so can never be reported -- which means a truncated audit does not look SHORT, it looks CLEAN.
 # That is the one output shape where truncation is indistinguishable from a good result, so each
@@ -168,14 +168,14 @@ foreach ($a in $audits) {
     }
 }
 Check 'Find-AdDuplicates exits 30 rather than 0 when it could not see everything' {
-    # ⛔ EXIT 0 IS A CLAIM, NOT A DEFAULT. Invoke-AdmSweep reads these codes and treats anything
+    # EXIT 0 IS A CLAIM, NOT A DEFAULT. Invoke-AdmSweep reads these codes and treats anything
     # other than 0 or 10 as "did not complete", so a truncated run has to leave the 0 alone or a
     # sweep records the domain as clean on the strength of a partial read.
     $src = Get-Content (Join-Path $repo 'scripts\Find-AdDuplicates.ps1') -Raw
     ($src -match 'exit 30') -and ($src -match '(?m)^\s+30\s+a read was truncated')
 }
 Check 'the sweep keeps "could not look" apart from "did not complete"' {
-    # ⚠ Every house script uses exit 30 for "ran, but could not check everything". Folding that
+    # Every house script uses exit 30 for "ran, but could not check everything". Folding that
     # into FAILED would make "twenty forests reported nothing" and "sixteen reported nothing
     # and three could not look" produce the same summary line -- and they prompt different
     # actions: raise the limit versus fix connectivity.
@@ -183,7 +183,7 @@ Check 'the sweep keeps "could not look" apart from "did not complete"' {
     $src -match '\$childCode -eq 30' -and $src -match "Add-Status \`$d\.Name 'PARTIAL'"
 }
 Check 'and a PARTIAL domain keeps the findings it DID report' {
-    # ⛔ THE LABEL MUST NOT CONTRADICT THE BEHAVIOUR. A domain that exited 30 ran and printed
+    # THE LABEL MUST NOT CONTRADICT THE BEHAVIOUR. A domain that exited 30 ran and printed
     # findings -- the 30 is about coverage, not about the output. Skipping to the next domain
     # would discard them while the status line said "it reported what it saw", and what it did
     # find is real. So the 30 branch must NOT `continue` past the row-collection loop.
@@ -196,7 +196,7 @@ Check 'and a PARTIAL domain keeps the findings it DID report' {
     $flag -and $add -and $stat -and $flag -lt $add -and $add -lt $stat
 }
 Check 'the cross-domain sweep will not call a partially-read domain ok' {
-    # ⭐ WORSE THAN THE SINGLE-DOMAIN CASE, NOT BETTER. A collision is found by comparing two
+    # WORSE THAN THE SINGLE-DOMAIN CASE, NOT BETTER. A collision is found by comparing two
     # holders, so one cut domain out of twenty silently removes every pair with a leg in it --
     # including pairs whose OTHER leg was read perfectly. 'ok' is a claim about COVERAGE, not
     # merely about not throwing.
@@ -221,14 +221,14 @@ Check 'and findings still win the exit code over truncation' {
 }
 
 "== the OTHER limit: a multi-valued attribute the directory RENAMED =="
-# ⛔ TWO DIFFERENT LIMITS, AND ONLY ONE WAS BEING WATCHED. SizeLimit caps how many ROWS a search
+# TWO DIFFERENT LIMITS, AND ONLY ONE WAS BEING WATCHED. SizeLimit caps how many ROWS a search
 # returns. Past ~1500 VALUES, AD renames the attribute itself -- `member` becomes
 # `member;range=0-1499` -- so a plain read finds no `member` property and returns NOTHING. Not a
 # short list: an EMPTY one. A 3000-member group read as zero members, and once the truncation
 # flag existed it read as zero members with `truncated: false` affirming that. Worse than before
 # the field existed, because something was now asserting it.
 #
-# ⚠ AND THE OBVIOUS GUARD CANNOT WORK. `$members.Count -ge 1500` was written in the privileged
+# AND THE OBVIOUS GUARD CANNOT WORK. `$members.Count -ge 1500` was written in the privileged
 # audit for exactly this, and could never fire: the count is 0, not 1500.
 function Row([hashtable]$Props) {
     $o = [pscustomobject]@{}
@@ -263,7 +263,7 @@ Check 'no caller anywhere reads a large multi-valued attribute by its plain name
     # any of them with Get-AdmRawProp returns EMPTY rather than short, which is why this is a
     # check and not a comment.
     #
-    # ⭐ EVERY FILE, NOT A HAND-LISTED FEW. A named list only protects the files somebody
+    # EVERY FILE, NOT A HAND-LISTED FEW. A named list only protects the files somebody
     # remembered to name, and the whole tree is already clean -- so scanning all of it costs
     # nothing today and covers the file nobody thinks about tomorrow. Topology.ps1 is clean by
     # CONSTRUCTION rather than by fix (its link map is built from searches, and gPLink and
@@ -272,7 +272,7 @@ Check 'no caller anywhere reads a large multi-valued attribute by its plain name
     $files = @(Get-ChildItem (Join-Path $repo 'ADAdmin') -Recurse -Filter '*.ps1') +
              @(Get-ChildItem (Join-Path $repo 'scripts') -Filter '*.ps1') +
              @(Get-ChildItem (Join-Path $repo 'gui') -Filter '*.ps1')
-    # ⛔ A CONTROL THAT CANNOT LEGITIMATELY BE EMPTY. A broken enumeration scans nothing, finds
+    # A CONTROL THAT CANNOT LEGITIMATELY BE EMPTY. A broken enumeration scans nothing, finds
     # nothing, and reports PASS -- the silent-empty-result shape, inside the guard against it.
     if (@($files).Count -lt 25) { "     enumeration found only $(@($files).Count) file(s)"; return $false }
     $bad = @()
@@ -286,7 +286,7 @@ Check 'no caller anywhere reads a large multi-valued attribute by its plain name
 }
 Check 'the privileged audit no longer uses the guard that can never fire' {
     # `$members.Count -ge 1500` is 0 -ge 1500 on exactly the groups it was meant to catch.
-    # ⚠ CODE LINES ONLY. The comment explaining why that guard was wrong necessarily quotes it,
+    # CODE LINES ONLY. The comment explaining why that guard was wrong necessarily quotes it,
     # and a whole-file -match cannot tell the explanation from the mistake.
     $lines = @(Get-Content (Join-Path $repo 'scripts\Get-AdPrivilegedAccess.ps1') |
                Where-Object { $_.TrimStart() -notmatch '^#' })
@@ -296,7 +296,7 @@ Check 'the privileged audit no longer uses the guard that can never fire' {
 }
 
 "== the CLI's JSON envelope says so, because a warning does not reach a script =="
-# ⛔ THE MACHINE-READABLE SURFACE WAS THE LAST ONE STILL SILENT. A cut read announces itself with
+# THE MACHINE-READABLE SURFACE WAS THE LAST ONE STILL SILENT. A cut read announces itself with
 # Write-Warning, which is fine for a person at a terminal and USELESS to the caller this envelope
 # exists for: a script reading stdout as JSON never sees the warning stream, so it would take
 # `data` -- the first N of many -- for the whole domain and act on it. Driven end to end through
@@ -316,7 +316,7 @@ Check 'the envelope carries a truncated field at all' {
     $j.PSObject.Properties['truncated'] -and $j.ok
 }
 Check 'and it is FALSE on a complete read' {
-    # ⭐ The half that proves the field means something. A `truncated` that is always true is no
+    # The half that proves the field means something. A `truncated` that is always true is no
     # more useful than one that is always false.
     (AdmJson @('user', 'list', '-target', 'corp.example.com', '-limit', '1000')).truncated -eq $false
 }
@@ -327,11 +327,11 @@ Check 'a command that reads no directory reports false, not stale state' {
     (AdmJson @('domain', 'list')).truncated -eq $false
 }
 Check 'the README documents the envelope the CLI actually emits' {
-    # ⛔ A CONTRACT NOBODY RE-RUNS IS A COMMENT. The whole point of `truncated` is that a caller
+    # A CONTRACT NOBODY RE-RUNS IS A COMMENT. The whole point of `truncated` is that a caller
     # must check it, and a caller only checks fields it has been told about -- so the documented
     # shape drifting from the emitted one silently un-does the fix. Both shapes are compared to
     # what adm.ps1 really returns rather than to what somebody typed.
-    # ⚠ BOTH SHAPES, not just the happy one. The failure envelope has DIFFERENT fields -- no
+    # BOTH SHAPES, not just the happy one. The failure envelope has DIFFERENT fields -- no
     # `data`, plus `error`, `exitCode` and `diagnosis` -- and documenting only the success case
     # leaves a caller to discover the other half by hitting it in production.
     $readme = Get-Content (Join-Path $repo 'README.md') -Raw
@@ -344,7 +344,7 @@ Check 'the README documents the envelope the CLI actually emits' {
     $bad.Count -eq 0 -and $ok.Count -ge 5 -and $fail.Count -ge 4
 }
 Check 'and the README admits that a usage error carries no diagnosis' {
-    # ⛔ THE DOCUMENTED FAILURE SHAPE WAS WRONG WITHIN AN HOUR OF BEING WRITTEN. It showed
+    # THE DOCUMENTED FAILURE SHAPE WAS WRONG WITHIN AN HOUR OF BEING WRITTEN. It showed
     # `diagnosis` as an object, but a usage error -- exitCode 2, a mistyped argument -- has
     # `diagnosis: null`, because nothing went wrong in the environment and there is nothing to
     # diagnose. A caller told to read `diagnosis.title` would dereference null on the commonest
@@ -359,9 +359,9 @@ Check 'the live checks are present' {
     Test-Path (Join-Path $repo 'tests\live\Invoke-AdmLiveTests.ps1')
 }
 Check 'and Invoke-AdmTests runs NOTHING from tests\live' {
-    # ⛔ PUTTING ANY OF THEM IN $suites WOULD MAKE "you are not on the network" INDISTINGUISHABLE
+    # PUTTING ANY OF THEM IN $suites WOULD MAKE "you are not on the network" INDISTINGUISHABLE
     # FROM "the toolkit is broken" on a target PC, which is the one thing that runner must never
-    # do. ⚠ Checked by NAME against every file actually in tests\live rather than against the one
+    # do. Checked by NAME against every file actually in tests\live rather than against the one
     # file that existed when this was written -- the second live suite arrived within the hour.
     $src = Get-Content (Join-Path $repo 'tests\Invoke-AdmTests.ps1') -Raw
     $m = [regex]::Match($src, '\$suites\s*=\s*@\(([^)]*)\)')
@@ -373,7 +373,7 @@ Check 'and Invoke-AdmTests runs NOTHING from tests\live' {
     $leaked.Count -eq 0 -and ($src -match 'tests\\live\\Invoke-AdmLiveTests\.ps1')
 }
 Check 'every live suite refuses to be mistaken for an offline one' {
-    # ⚠ A live suite dropped into tests\ instead of tests\live\ would be picked up by nothing and
+    # A live suite dropped into tests\ instead of tests\live\ would be picked up by nothing and
     # run by nobody -- or worse, added to $suites by someone tidying up. Each one says in its own
     # header that it needs a real directory, so the reason travels with the file.
     $bad = @()
@@ -404,7 +404,7 @@ function Diag($text) {
     & (Get-Module ADAdmin) { param($e) Resolve-AdmDiagnosis -ErrorObject $e -Operation 'test' -Target 'corp.example.com' } $er
 }
 Check 'a truncation refusal diagnoses as READ-TRUNCATED, not the generic size-limit entry' {
-    # ⛔ RULE ORDER IS LOAD-BEARING AND FAILS SILENTLY. SIZE-LIMIT-EXCEEDED matches
+    # RULE ORDER IS LOAD-BEARING AND FAILS SILENTLY. SIZE-LIMIT-EXCEEDED matches
     # `size limit|admin limit`, which is a SUPERSET of this rule's pattern -- it describes the
     # DIRECTORY hitting its own 1000-object cap, a different event with different fixes. Whichever
     # rule sits first wins, so putting the general one above the specific one makes the specific

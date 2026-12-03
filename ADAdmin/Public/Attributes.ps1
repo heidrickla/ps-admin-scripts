@@ -7,7 +7,7 @@
 #   Set-AdmUser             -- named parameters for the fields people actually edit
 #   Set-AdmObjectAttribute  -- the escape hatch, any attribute on any object, for the long tail
 #
-# ⛔ A WRITE HERE IS ATOMIC. Everything goes into one CommitChanges, so if one attribute is
+# A WRITE HERE IS ATOMIC. Everything goes into one CommitChanges, so if one attribute is
 # rejected NOTHING is applied. That is the behaviour you want -- a half-applied identity change
 # is worse than a failed one -- but it means the error names one problem while several may exist,
 # so the failure message lists every attribute the call was trying to set.
@@ -43,7 +43,7 @@ $script:AdmUserAttributeMap = [ordered]@{
     UserPrincipalName = 'userPrincipalName'
 }
 
-# Clear an attribute. ⛔ NOT `.Value = $null` and NOT `.Value = ''` -- the first is ignored on some
+# Clear an attribute. NOT `.Value = $null` and NOT `.Value = ''` -- the first is ignored on some
 # paths and the second writes an EMPTY STRING, which for a directory is a value, not an absence:
 # the attribute stays present, `Get-AdmRawProp` finds it, and every "is this set?" test that was
 # written against a real directory's habit of omitting unset attributes now answers wrongly.
@@ -81,16 +81,16 @@ function Set-AdmUser {
       $PSBoundParameters rather than checking for null -- otherwise "leave it alone" and "clear
       it" are the same call, and one of them is wrong.
 
-      ⚠ -Manager TAKES A PERSON, NOT A DN. The directory stores a distinguished name, so a
+      -Manager TAKES A PERSON, NOT A DN. The directory stores a distinguished name, so a
       sAMAccountName or display name is resolved first and the resolution refuses if it is
       ambiguous. Writing a non-DN into `manager` is accepted by some tooling and then shows as
       blank in every console that reads it.
 
-      ⚠ -Country IS A TWO-LETTER ISO CODE ('GB', 'US'), because that is what the `c` attribute
+      -Country IS A TWO-LETTER ISO CODE ('GB', 'US'), because that is what the `c` attribute
       is. The human-readable name lives in a different attribute (`co`) and setting one without
       the other is why address blocks come out half-populated; -CountryName sets that one.
 
-      ⚠ CHANGING -UserPrincipalName DOES NOT CHANGE THE LOGON NAME everywhere. sAMAccountName is
+      CHANGING -UserPrincipalName DOES NOT CHANGE THE LOGON NAME everywhere. sAMAccountName is
       separate and is what DOMAIN\user authentication uses; this cmdlet does not touch it, and a
       duplicate UPN elsewhere in the forest makes the directory reject the whole write.
     .EXAMPLE
@@ -136,7 +136,7 @@ function Set-AdmUser {
         [string]$Tier = 'write',
         [switch]$UseDnsLookup
     )
-    # ⛔ CAPTURED HERE, OUTSIDE THE GUARDED BLOCK, AND THIS IS NOT A STYLE CHOICE.
+    # CAPTURED HERE, OUTSIDE THE GUARDED BLOCK, AND THIS IS NOT A STYLE CHOICE.
     # Inside the -Action scriptblock, $PSBoundParameters does NOT resolve to this function's
     # bound parameters -- it resolves to Invoke-AdmGuarded's, which holds Action, Operation and
     # Target. So every ContainsKey('Title') test came back FALSE and the cmdlet reported
@@ -176,7 +176,7 @@ function Set-AdmUser {
             throw "Nothing to change -- no attribute parameters were passed."
         }
 
-        # ⚠ THE @() WRAPS THE WHOLE PIPELINE, not just the literal. `@(a,b,c) | Where-Object {...}`
+        # THE @() WRAPS THE WHOLE PIPELINE, not just the literal. `@(a,b,c) | Where-Object {...}`
         # returns a SCALAR when exactly one value survives the filter, and .Count on a scalar
         # throws under Set-StrictMode 2.0 -- so the array subexpression has to enclose the filter
         # too or this breaks precisely in the single-attribute case, which is the common one.
@@ -247,7 +247,7 @@ function Set-AdmUser {
 # 0x7FFFFFFFFFFFFFFF both mean no expiry, and code that tests only one of them reports an account
 # as expiring in the year 30828. Writing goes through the same care.
 #
-# ✔ VERIFIED against a lab domain controller (corp.example.com), 2026-08-28: a date is written and reads back as the same
+# VERIFIED against a lab domain controller (corp.example.com), 2026-08-28: a date is written and reads back as the same
 # date, and -NeverExpires clears it. The Int64 write succeeded, so the InvokeSet fallback below
 # has not itself been exercised -- it remains the documented-API path for a directory that
 # refuses the attribute write.
@@ -256,7 +256,7 @@ function Set-AdmEntryAccountExpiry {
     param(
         [Parameter(Mandatory)]$Entry,
         [switch]$Never,
-        # ⚠ UNTYPED ON PURPOSE. Declared [datetime] this cannot accept $null, and the caller
+        # UNTYPED ON PURPOSE. Declared [datetime] this cannot accept $null, and the caller
         # passes -When $AccountExpires unconditionally -- so -NeverExpires, whose whole point is
         # that no date was given, died with "Cannot convert null to type System.DateTime" on a
         # parameter the operator never mentioned. Measured on a lab domain controller, 2026-08-28.
@@ -270,7 +270,7 @@ function Set-AdmEntryAccountExpiry {
     }
     if ($null -eq $When) { throw 'Set-AdmEntryAccountExpiry needs either -Never or a -When date.' }
     $dt = [datetime]$When
-    # ⚠ FileTimeUtc, not FileTime. The attribute is UTC; using the local-time conversion shifts
+    # FileTimeUtc, not FileTime. The attribute is UTC; using the local-time conversion shifts
     # every expiry by the host's offset, which is invisible in a lab on UTC and wrong everywhere else.
     $ticks = $dt.ToUniversalTime().ToFileTimeUtc()
     try {
@@ -291,7 +291,7 @@ function Set-AdmObjectAttribute {
       contact. Values follow the same rule as Set-AdmUser -- '' or $null clears the attribute
       rather than writing an empty one.
 
-      ⚠ NO VALIDATION BEYOND WHAT THE DIRECTORY DOES. This is the escape hatch, so it will
+      NO VALIDATION BEYOND WHAT THE DIRECTORY DOES. This is the escape hatch, so it will
       happily attempt whatever you pass and report what the directory said. For anything with a
       named parameter elsewhere, prefer the named one: it carries the checks.
     .EXAMPLE

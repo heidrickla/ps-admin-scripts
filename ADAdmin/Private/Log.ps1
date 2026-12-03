@@ -1,6 +1,6 @@
 # Log.ps1 -- the error log the GUI shows and a 7-day rolling cleanup.
 #
-# ⛔ THE FIRST RULE OF THIS FILE: LOGGING MUST NEVER THROW. Every function here swallows its own
+# THE FIRST RULE OF THIS FILE: LOGGING MUST NEVER THROW. Every function here swallows its own
 # failures, because a logger that raises replaces the operator's real error with a message about
 # logging -- and this repo has already been bitten twice by diagnostic code failing while
 # reporting a failure. If the disk is read-only, the entry still reaches the in-memory ring and
@@ -143,7 +143,7 @@ function Write-AdmLogEntry {
 # touch any field without checking. Without it, a hand-edited line, a record written by an older
 # build, or a half-written line from a yanked USB stick makes the GUI throw "the property 'code'
 # cannot be found" under strict mode -- the log becoming the thing that breaks.
-# ⛔ THIS LIST IS THE ENTRY SHAPE. ConvertTo-AdmLogEntry projects every entry onto exactly these
+# THIS LIST IS THE ENTRY SHAPE. ConvertTo-AdmLogEntry projects every entry onto exactly these
 # fields, so a field missing from here is SILENTLY DISCARDED on read no matter how faithfully it
 # was written. `reviewed` was written to the file and to the ring correctly and then stripped by
 # every read, so marking an entry reviewed appeared to do nothing at all. Anything added to an

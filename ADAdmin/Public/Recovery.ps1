@@ -1,12 +1,12 @@
 # Public/Recovery.ps1 -- the two secrets a help desk actually needs out of the directory:
 # the local administrator password (LAPS) and a BitLocker recovery key.
 #
-# ⛔ THE VALUES ARE SECRETS AND ARE NEVER WRITTEN TO THE LOG. The FACT of the retrieval is logged
+# THE VALUES ARE SECRETS AND ARE NEVER WRITTEN TO THE LOG. The FACT of the retrieval is logged
 # -- who asked, for which machine, when -- because that record is the entire audit trail for a
 # password disclosure and it is worth more than the convenience of omitting it. The value itself
 # appears only in the returned object.
 #
-# ⭐ THE HARD PART IS NOT READING THE ATTRIBUTE, IT IS SAYING WHY IT IS MISSING.
+# THE HARD PART IS NOT READING THE ATTRIBUTE, IT IS SAYING WHY IT IS MISSING.
 # Active Directory omits an attribute you are not allowed to read in EXACTLY the same way it omits
 # one that was never set: the attribute simply is not in the result. So the naive implementation
 # reports "no LAPS password for this machine" to someone who merely lacks the extended right, and
@@ -116,7 +116,7 @@ function Get-AdmLapsPassword {
       Microsoft LAPS (ms-Mcs-AdmPwd) and Windows LAPS (msLAPS-Password, and the encrypted
       msLAPS-EncryptedPassword).
 
-      ⛔ IT DISTINGUISHES "NOT SET" FROM "YOU CANNOT READ IT". The directory hides an unreadable
+      IT DISTINGUISHES "NOT SET" FROM "YOU CANNOT READ IT". The directory hides an unreadable
       attribute exactly as it hides an unset one, so this reads the expiration-time attribute --
       an ordinary attribute, not guarded by the extended right -- and uses its presence to tell
       the two apart. Status is one of:
@@ -127,7 +127,7 @@ function Get-AdmLapsPassword {
         NotManaged     LAPS is deployed in the forest but not managing this machine
         NotDeployed    the LAPS schema attributes do not exist in this forest at all
 
-      ⚠ The password is NOT written to the log. The fact that it was retrieved IS, deliberately:
+      The password is NOT written to the log. The fact that it was retrieved IS, deliberately:
       that record is the audit trail for a credential disclosure.
     .EXAMPLE
       Get-AdmLapsPassword -Target corp.example.com -Identity WS1
@@ -159,7 +159,7 @@ function Get-AdmLapsPassword {
 
         $v = ConvertTo-AdmLdapFilterValue -Value $Identity
         $bare = $v.TrimEnd('$')
-        # ⚠ Lowercase attribute names. A DirectorySearcher lowercases the property names it
+        # Lowercase attribute names. A DirectorySearcher lowercases the property names it
         # returns, so a lookup keyed on the schema's mixed case finds nothing.
         $props = @('name', 'dnshostname', 'distinguishedname',
                    'ms-mcs-admpwd', 'ms-mcs-admpwdexpirationtime',
@@ -204,7 +204,7 @@ function Get-AdmLapsPassword {
             $explain = 'Windows LAPS encrypted this password to a specific group or user. Decryption is not an LDAP operation -- it needs the LAPS client API on a machine whose caller is authorised, so this toolkit can confirm it exists but cannot reveal it.'
         }
         elseif ($winExp -or $legacyExp) {
-            # ⭐ THE CASE THAT MATTERS. The expiry is readable and the password is not, so a
+            # THE CASE THAT MATTERS. The expiry is readable and the password is not, so a
             # password is definitely stored and this credential simply cannot see it.
             $status = 'NoPermission'
             $source = if ($winExp) { 'Windows LAPS' } else { 'Legacy LAPS' }
@@ -226,7 +226,7 @@ function Get-AdmLapsPassword {
             }
         }
 
-        # ⛔ The message records the RETRIEVAL, never the value.
+        # The message records the RETRIEVAL, never the value.
         [void](Write-AdmLogEntry -Severity info -Event 'read' -Operation 'read LAPS password' `
                 -Target $Target -Domain $ctx.Domain.Name `
                 -Message "LAPS password requested for '$Identity' in $($ctx.Domain.DnsDomain); result: $status")
@@ -260,15 +260,15 @@ function Get-AdmBitLockerRecoveryKey {
       the first is how someone ends up typing a key that belongs to a disk they are not unlocking.
       All of them are returned, newest first.
 
-      ⚠ THE RECOVERY KEY ID IS THE THING TO MATCH ON. BitLocker's recovery screen shows a key
+      THE RECOVERY KEY ID IS THE THING TO MATCH ON. BitLocker's recovery screen shows a key
       identifier; find the row whose KeyId starts with those characters rather than assuming the
       newest key is the right one.
 
-      ⛔ AN EMPTY RESULT IS AMBIGUOUS AND SAYS SO. No child objects means either nothing was ever
+      AN EMPTY RESULT IS AMBIGUOUS AND SAYS SO. No child objects means either nothing was ever
       escrowed or this credential cannot read them -- the directory hides both identically. The
       Explanation on an empty result spells that out instead of implying the keys do not exist.
 
-      ⚠ Keys are NOT written to the log; the fact of the retrieval is.
+      Keys are NOT written to the log; the fact of the retrieval is.
     .EXAMPLE
       Get-AdmBitLockerRecoveryKey -Target corp.example.com -Identity WS1
     #>
@@ -301,7 +301,7 @@ function Get-AdmBitLockerRecoveryKey {
         $compName = [string](Get-AdmRawProp $comp[0] 'name')
 
         # Scoped to the computer object's own subtree.
-        # ⛔ 200 WAS TOO LOW FOR THE WORST CASE, and the worst case here is nastier than a short
+        # 200 WAS TOO LOW FOR THE WORST CASE, and the worst case here is nastier than a short
         # list. A directory search returns no particular ORDER, so truncating a machine with more
         # recovery objects than the limit does not drop the OLDEST -- it drops an arbitrary set,
         # which can include the CURRENT key. The caller then gets a page of recovery passwords,

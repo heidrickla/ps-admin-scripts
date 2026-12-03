@@ -8,7 +8,7 @@
   padding out every report anyone runs afterwards. This finds them over plain LDAP through
   ADAdmin, so it works from outside the forest with no RSAT.
 
-  ⭐ IT JUDGES STALENESS BY THE MACHINE PASSWORD, NOT BY LAST LOGON, and that is the point.
+  IT JUDGES STALENESS BY THE MACHINE PASSWORD, NOT BY LAST LOGON, and that is the point.
   A domain member rotates its own computer-account password every 30 days by default and the
   write replicates normally. lastLogonTimestamp is deliberately LAZY -- Active Directory only
   advances it when a logon is roughly 9-14 days newer than the stored value -- so it can be two
@@ -16,13 +16,13 @@
   machine that has not changed its password in 60 days is almost certainly gone, whatever its
   last-logon field says. Both are reported; -By selects which one filters.
 
-  ⛔ DOMAIN CONTROLLERS ARE EXCLUDED, ALWAYS, AND CANNOT BE DISABLED FROM HERE.
+  DOMAIN CONTROLLERS ARE EXCLUDED, ALWAYS, AND CANNOT BE DISABLED FROM HERE.
   Nobody interactively logs on to a DC, so a DC looks idle by exactly the measures this script
   uses -- it is the object a naive sweep is most likely to select, and disabling its computer
   account takes the domain controller offline. The refusal is enforced in the module
   (Set-AdmComputerEnabled), not just in this script, so it holds for any caller.
 
-  ⚠ THREE WAYS A LIVE MACHINE CAN LOOK DEAD. Check these before acting on a long list:
+  THREE WAYS A LIVE MACHINE CAN LOOK DEAD. Check these before acting on a long list:
     - Password rotation turned OFF by policy (DisablePasswordChange, or a very long
       MaximumPasswordAge) freezes pwdLastSet, so healthy machines age out. Use -By LastLogon
       instead where that policy is in force.
@@ -30,7 +30,7 @@
       are indistinguishable from deleted ones by any directory attribute.
     - Cluster name objects and other virtual computer objects do not behave like real members.
 
-  ⚠ IT DISABLES, IT NEVER DELETES. Disabling is reversible in seconds and immediately tells you
+  IT DISABLES, IT NEVER DELETES. Disabling is reversible in seconds and immediately tells you
   who was still using the machine; deletion destroys the object's SID and its group memberships,
   and rejoining under the same name produces a different object. Delete later, by hand, from the
   exported list, once nobody has complained.
@@ -94,7 +94,7 @@ if ($threshold -lt 30 -and -not $IAcceptTheReplicationLag) {
 
 # --- gather -----------------------------------------------------------------------------------
 
-# ⛔ A TRUNCATED READ HERE DOES NOT PRODUCE A SHORT LIST, IT PRODUCES A CLEAN-LOOKING ONE. Every
+# A TRUNCATED READ HERE DOES NOT PRODUCE A SHORT LIST, IT PRODUCES A CLEAN-LOOKING ONE. Every
 # computer past the limit is never judged, so it can never be reported stale -- and the summary's
 # "out of N computer object(s)" quotes a denominator that is simply wrong. On a -Disable run it is
 # worse than a wrong number: "the stale machines have been dealt with" is false, and nothing in
@@ -145,7 +145,7 @@ $rows = foreach ($c in $computers) {
 
 # --- filter -------------------------------------------------------------------------------------
 
-# ⛔ First and unconditional. Everything downstream -- the report, the export, the disable -- is
+# First and unconditional. Everything downstream -- the report, the export, the disable -- is
 # built from a list a domain controller cannot be in.
 $selected = @($rows | Where-Object { -not $_.IsDomainController })
 $dcCount = @($rows).Count - $selected.Count
@@ -154,7 +154,7 @@ if ($AlreadyDisabled) {
     $selected = @($selected | Where-Object { -not $_.Enabled })
 } else {
     $selected = @($selected | Where-Object {
-        # ⚠ `switch` REBINDS $_ TO ITS OWN INPUT. Inside `switch ($By) { ... }` below, $_ is the
+        # `switch` REBINDS $_ TO ITS OWN INPUT. Inside `switch ($By) { ... }` below, $_ is the
         # string 'PasswordLastSet', NOT the pipeline row -- so $_.PasswordAgeDays fails with
         # "The property 'PasswordAgeDays' cannot be found on this object". Capture the row first.
         $row = $_

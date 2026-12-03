@@ -5,7 +5,7 @@
 #   mock  -- a JSON fixture. Not a toy: it is how the CLI, the GUI and the tests are exercised
 #            on a workstation that cannot reach production, which is most days.
 #
-# ⚠ THE ADSI PATH IS UNVERIFIED AGAINST A LIVE FOREST as of 2026-08-26 -- the dev environment
+# THE ADSI PATH IS UNVERIFIED AGAINST A LIVE FOREST as of 2026-08-26 -- the dev environment
 # has no reachable production domain. The shapes below are written from the documented APIs;
 # treat the first real run as the verification, and fix here rather than working around it
 # at the call site.
@@ -123,7 +123,7 @@ function Close-AdmDirectoryEntry {
 
 # Set a password over the LDAP connection we already have.
 #
-# ⛔ NOT `Invoke('SetPassword')`. ADSI's SetPassword tries LDAP-over-TLS, then falls back to
+# NOT `Invoke('SetPassword')`. ADSI's SetPassword tries LDAP-over-TLS, then falls back to
 # RPC on 135/445 -- and on a plain (even sealed) LDAP connection it takes the RPC path. From the
 # kind of machine this toolkit runs on, RPC to a domain controller is routinely blocked, so it
 # fails with "The RPC server is unavailable (0x800706BA)" -- an error that says nothing about
@@ -163,7 +163,7 @@ function Set-AdmEntryPassword {
     } finally { Clear-AdmBytes -Bytes $bytes }
 }
 
-# ⛔ A SEARCH THAT HITS ITS SIZE LIMIT RETURNS ROWS AND NO COMPLAINT. DirectorySearcher stops at
+# A SEARCH THAT HITS ITS SIZE LIMIT RETURNS ROWS AND NO COMPLAINT. DirectorySearcher stops at
 # SizeLimit silently: you get exactly N objects and nothing anywhere says there were N+900 more.
 # Every wrong answer this toolkit has produced from a real estate has that shape -- "this site has
 # no subnets", "this GPO is linked nowhere", "this OU contains 40 objects, delete it". None of
@@ -176,7 +176,7 @@ function Set-AdmEntryPassword {
 # "exactly $limit objects exist" from "truncated", and only fires at call sites somebody
 # remembered to write it at.
 #
-# ⛔ THE FLAG IS STICKY AND ONLY THE CALLER CLEARS IT. Reset, call, ask:
+# THE FLAG IS STICKY AND ONLY THE CALLER CLEARS IT. Reset, call, ask:
 #
 #     Reset-AdmSearchTruncated
 #     $rows = @(Get-AdmGroupMember -Target x -Identity y)
@@ -309,7 +309,7 @@ function Invoke-AdmMockSearch {
     $items = @($bucket.$ObjectClass)
     if ($Identity) {
         $needle = $Identity.Trim('*').ToLowerInvariant()
-        # ⚠ VIA Get-AdmRawProp, NOT `$_.samAccountName`. Computer entries in the fixture have no
+        # VIA Get-AdmRawProp, NOT `$_.samAccountName`. Computer entries in the fixture have no
         # samAccountName at all, and under Set-StrictMode 2.0 reading a missing property throws --
         # so `Get-AdmComputer -Identity <name>` failed on the mock path with "The property
         # 'samAccountName' cannot be found on this object". Same lesson as a real directory

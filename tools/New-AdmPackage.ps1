@@ -5,18 +5,18 @@
 .DESCRIPTION
   Packages the toolkit for a USB stick, a share, or someone else's machine.
 
-  ⛔ IT PACKAGES `git archive HEAD`, NOT THE WORKING DIRECTORY, and that is the point rather
+  IT PACKAGES `git archive HEAD`, NOT THE WORKING DIRECTORY, and that is the point rather
   than an implementation detail. Only TRACKED files can end up in the zip, so a credential
   store, a log directory or a generated copy of an imported script cannot leak into a package
   by accident -- none of them are tracked, so none of them exist as far as git archive is
   concerned. A hand-rolled Copy-Item would ship all three.
 
-  ⚠ THE COROLLARY: UNCOMMITTED CHANGES ARE NOT IN THE PACKAGE. On a dirty tree this builds the
+  THE COROLLARY: UNCOMMITTED CHANGES ARE NOT IN THE PACKAGE. On a dirty tree this builds the
   last commit and says so loudly. That is the safe direction -- a package always corresponds to
   a commit somebody can check out -- but it does mean "I just edited that file" and "that edit
   is in the zip" are different claims. Commit first.
 
-  ⭐ VERSION.txt COUNTS ARE DERIVED, NEVER TYPED. The suite count, the cmdlet count, the error
+  VERSION.txt COUNTS ARE DERIVED, NEVER TYPED. The suite count, the cmdlet count, the error
   catalog size and the script list are all read from the source of truth at build time. The
   previous version of this script carried them as prose and was wrong about two of them within
   a fortnight, which is the ordinary fate of a hand-maintained number.
@@ -39,10 +39,10 @@ param(
     [string]$OutputDirectory,
     # Commit, tag or branch to package. HEAD by default.
     [string]$Ref = 'HEAD',
-    # ⭐ RUN THE PACKAGE AS A PACKAGE. Extracts the zip that was just built to a fresh directory
+    # RUN THE PACKAGE AS A PACKAGE. Extracts the zip that was just built to a fresh directory
     # with NO CLONE PRESENT and runs the offline suites from there.
     #
-    # ⛔ THIS IS NOT THE SAME AS RUNNING THE SUITES IN THE REPO, and until 2026-08-28 nobody had
+    # THIS IS NOT THE SAME AS RUNNING THE SUITES IN THE REPO, and until 2026-08-28 nobody had
     # ever done it. Every run in this repo's history was from the working tree -- which has a
     # .git directory, a stable path, and whatever happened to be lying around. THREE independent
     # path resolutions have to be right simultaneously for the shipped artefact to work at all:
@@ -50,12 +50,12 @@ param(
     # Split-Path -Parent $PSScriptRoot, and adm.ps1 locates the module beside itself. None of
     # them had ever been exercised from a path they had not seen.
     [switch]$Verify,
-    # ⭐ -Verify RUNS A FAST SUBSET BY DEFAULT, AND THAT IS DELIBERATE. A full pass is ~13 minutes
+    # -Verify RUNS A FAST SUBSET BY DEFAULT, AND THAT IS DELIBERATE. A full pass is ~13 minutes
     # on one runtime and ~26 on both (measured 2026-08-28) -- and a verification step that
     # expensive gets skipped exactly when somebody is in a hurry, which is when it would have
     # caught something. A check people run beats a thorough one they do not.
     #
-    # ⚠ THE SUBSET IS NOT AN ARBITRARY SAMPLE. What can only fail from a fresh path is PATH
+    # THE SUBSET IS NOT AN ARBITRARY SAMPLE. What can only fail from a fresh path is PATH
     # RESOLUTION, and these four exercise all three of them: Module loads the module (its own
     # root), Crypto and Resolution dot-source Private files (each suite finding the repo), and
     # CliGui invokes adm.ps1 (the CLI finding the module beside itself). Every other assertion in
@@ -240,7 +240,7 @@ DOCS
   docs\powershell-51-traps.md       the 5.1-vs-7 failures, by symptom
 
 "@
-        # ⚠ NORMALISE THE LINE ENDINGS. The here-string above carries whatever this .ps1 has on
+        # NORMALISE THE LINE ENDINGS. The here-string above carries whatever this .ps1 has on
         # disk (LF, since git normalises the repo), while the interpolated -join used CRLF -- so
         # VERSION.txt came out MIXED, and only the script list had CRLF. It is a plain-text file
         # a Windows admin opens by double-clicking, so it is CRLF throughout.
@@ -266,7 +266,7 @@ DOCS
         # --- run the artefact, if asked ------------------------------------------------------
         $verified = $null
         if ($Verify) {
-            # ⛔ EXTRACT THE ZIP, do not reuse $payload. $payload is what went IN; the zip is what
+            # EXTRACT THE ZIP, do not reuse $payload. $payload is what went IN; the zip is what
             # comes OUT, and the round trip is the thing a user actually performs. Extracting it
             # to a directory with no clone in sight is the whole point -- nothing here may resolve
             # a path by accidentally finding the repo it was built from.
@@ -281,7 +281,7 @@ DOCS
                     throw "The packaged tree has no tests\Invoke-AdmTests.ps1 -- nothing was verified."
                 }
 
-                # ⚠ A CHILD PROCESS, and not only for cleanliness. The suites import the module,
+                # A CHILD PROCESS, and not only for cleanliness. The suites import the module,
                 # and this session may already have a DIFFERENT copy loaded from the working tree.
                 # Running in-process would test the module we already had rather than the one in
                 # the zip, which is the exact substitution this check exists to rule out.
@@ -295,7 +295,7 @@ DOCS
                     $vtests = Join-Path $vroot 'ADAdmin\tests'
                     $missing = @($subset | Where-Object { -not (Test-Path -LiteralPath (Join-Path $vtests "$_.Tests.ps1")) })
                     if ($missing.Count) {
-                        # ⛔ A control that cannot legitimately be empty. Without it, a rename or a
+                        # A control that cannot legitimately be empty. Without it, a rename or a
                         # layout change makes the subset match nothing, run nothing, and PASS --
                         # the silent-empty-result shape inside the verification itself.
                         throw "The packaged tree is missing suite(s): $($missing -join ', '). Nothing was verified."

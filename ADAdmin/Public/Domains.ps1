@@ -97,7 +97,7 @@ function Export-AdmDomainProfile {
       is configuration, not secrets, and this moves it: to a new version of the toolkit, to a
       second admin's stick, or into a rebuild.
 
-      ⛔ CREDENTIALS ARE NOT EXPORTED, AND THIS IS NOT AN OVERSIGHT. Each one is sealed with a data
+      CREDENTIALS ARE NOT EXPORTED, AND THIS IS NOT AN OVERSIGHT. Each one is sealed with a data
       key that is itself wrapped per admin passphrase; a file that carried them would either be
       useless on the far side or would be the credentials in the clear. The whole store file is
       already a single portable file if you want to move everything -- copy that instead, and
@@ -147,7 +147,7 @@ function Import-AdmDomainProfile {
       -Force overwrites those, and even then the stored credentials of an existing domain are
       kept -- Register-AdmDomain is explicit about not discarding them.
 
-      ⚠ EVERY IMPORTED DOMAIN ARRIVES WITH NO CREDENTIAL, because none were exported. Until one is
+      EVERY IMPORTED DOMAIN ARRIVES WITH NO CREDENTIAL, because none were exported. Until one is
       set it will resolve and then fail to bind, which is the honest state rather than a
       half-working profile.
     .EXAMPLE

@@ -5,7 +5,7 @@
 # subprocess; this one spawns adm.ps1 per check and is correspondingly slower. Separate from
 # CliGui.Tests.ps1 to keep the two files small.
 #
-# ⭐ WHAT THIS CATCHES THAT A UNIT TEST CANNOT: the wiring. A verb whose parameter name does not
+# WHAT THIS CATCHES THAT A UNIT TEST CANNOT: the wiring. A verb whose parameter name does not
 # match the cmdlet's, or a switch spelled differently in the dispatch than in the help, fails only
 # when someone types it. Two such bugs were found this way on first run.
 
@@ -34,7 +34,7 @@ function Check($name, [scriptblock]$b) {
 # Parse the JSON envelope, or fail loudly with what actually came back. A verb that errored prints
 # a diagnosis rather than JSON, and "ConvertFrom-Json: invalid" hides which verb broke.
 #
-# ⚠ THE ENVELOPE IS THE LAST LINE, NOT THE WHOLE OF STDOUT. With -WhatIf, PowerShell writes its
+# THE ENVELOPE IS THE LAST LINE, NOT THE WHOLE OF STDOUT. With -WhatIf, PowerShell writes its
 # own "What if: Performing the operation ..." narration to stdout before we print anything, and
 # that line is written DIRECTLY TO THE HOST -- measured 2026-08-28, none of 2> 4> 5> 6> nor
 # $WhatIfPreference suppress or capture it. So a script has to take the last line beginning with
@@ -73,7 +73,7 @@ Check 'ou list -Identity filters' {
     $j = Json @('ou', 'list', '-Target', 'corp.example.com', '-Identity', 'Staff', '-Json')
     @($j.data).Count -ge 1 -and (@($j.data)[0].Name -eq 'Staff')
 }
-# ⛔ A DN is the unambiguous key and every other cmdlet takes one. Matched as a substring of a
+# A DN is the unambiguous key and every other cmdlet takes one. Matched as a substring of a
 # NAME it can never hit, and the result is zero rows rather than an error -- which reads as "no
 # such OU" and, for a protection lookup, as "not protected".
 Check 'ou list -Identity accepts a full distinguished name' {
@@ -253,7 +253,7 @@ Check 'the manifest excludes rows that did not apply' {
     # accounts that were never created.
     $u.Count -eq 2
 }
-# ⛔ THE -Json CONTRACT UNDER -WhatIf. PowerShell's WhatIf narration lands on STDOUT ahead of the
+# THE -Json CONTRACT UNDER -WhatIf. PowerShell's WhatIf narration lands on STDOUT ahead of the
 # envelope and cannot be redirected, so the guarantee this CLI can actually make is "the envelope
 # is the last line". Assert that, or a script parsing the whole of stdout breaks silently the
 # first time someone previews a change.

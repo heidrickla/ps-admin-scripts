@@ -24,7 +24,7 @@ Check 'help exits 0'            { (Run @('help')).Code -eq 0 }
 Check 'help mentions exit codes'{ (Run @('help')).Out -match 'EXIT CODES' }
 Check 'unknown command = 2'     { (Run @('bogus')).Code -eq 2 }
 Check 'a BARE adm prints usage instead of throwing' {
-    # ⛔ THE FIRST THING ANYONE TYPES, AND NOTHING COVERED IT. With no remaining arguments $Rest
+    # THE FIRST THING ANYONE TYPES, AND NOTHING COVERED IT. With no remaining arguments $Rest
     # is $null, binding @($null) to a [string[]] parameter collapses it back to $null, and under
     # Set-StrictMode 2.0 $null.Count THROWS -- so `adm` alone died with "The property 'Count'
     # cannot be found on this object" instead of showing the banner. Every other check here
@@ -34,13 +34,13 @@ Check 'a BARE adm prints usage instead of throwing' {
     $r.Code -eq 0 -and $r.Out -match 'USAGE' -and $r.Out -notmatch 'cannot be found on this object'
 }
 Check 'a missing sub-verb is refused BEFORE any passphrase prompt' {
-    # ⛔ FIVE COMMAND GROUPS USED TO PROMPT FIRST AND REJECT AFTERWARDS. domain, user, group, ou
+    # FIVE COMMAND GROUPS USED TO PROMPT FIRST AND REJECT AFTERWARDS. domain, user, group, ou
     # and object called Confirm-Unlocked at the top of their block, before the sub-verb switch --
     # so `adm domain` with no sub-verb asked a human to type a SECRET for a command that was
     # never going to run, and hung forever with no terminal. store, log and script refused in
     # milliseconds because their Confirm-Unlocked sits inside the individual sub-verbs.
     #
-    # ⚠ RUN WITH A BOUNDED WAIT AND WITHOUT -NonInteractive. -NonInteractive would make the
+    # RUN WITH A BOUNDED WAIT AND WITHOUT -NonInteractive. -NonInteractive would make the
     # prompt throw instead of blocking, so the check would pass even with the guard removed --
     # it would test the wrong thing. The interactive case IS the bug, so the job is given 20
     # seconds and a regression fails here rather than hanging the whole suite.
@@ -68,7 +68,7 @@ Check 'a missing sub-verb is refused BEFORE any passphrase prompt' {
     $bad.Count -eq 0
 }
 Check 'an UNKNOWN sub-verb is refused as fast as a missing one' {
-    # ⚠ THE FIRST VERSION OF THE GUARD ONLY CHECKED FOR AN EMPTY $Sub, so `adm domain bogus`
+    # THE FIRST VERSION OF THE GUARD ONLY CHECKED FOR AN EMPTY $Sub, so `adm domain bogus`
     # still reached Confirm-Unlocked and still hung. A typo is far likelier than an omission --
     # it fixed the less common half of the bug.
     $bad = @()
@@ -91,13 +91,13 @@ Check 'an UNKNOWN sub-verb is refused as fast as a missing one' {
     $bad.Count -eq 0
 }
 Check 'a missing or valueless option is a USAGE error, not an unrecognised failure' {
-    # ⛔ `adm user list -target` -- a flag with no value, one of the commonest typos there is --
+    # `adm user list -target` -- a flag with no value, one of the commonest typos there is --
     # used to print "Something failed, and this is not a failure the toolkit recognises" and exit
     # 1. Get-RequiredOpt threw, the outer catch handed it to Resolve-AdmDiagnosis, and no catalog
     # rule matches "Missing required option", so it fell through to UNRECOGNISED with the real
     # message buried in the technical detail.
     #
-    # ⚠ THE EXIT CODE IS THE HALF THAT MATTERS TO A CALLER: 1 says "error", 2 says "you typed it
+    # THE EXIT CODE IS THE HALF THAT MATTERS TO A CALLER: 1 says "error", 2 says "you typed it
     # wrong", and every other usage refusal in this file already says 2.
     $a = Run @('user', 'list', '-target')          # valueless flag
     $b = Run @('user', 'list')                     # absent entirely
@@ -110,7 +110,7 @@ Check 'a missing or valueless option is a USAGE error, not an unrecognised failu
     $notes.Count -eq 0
 }
 Check 'the sub-verb table matches the switch arms it guards' {
-    # ⛔ THE TABLE IS NOT MAINTAINED BY DISCIPLINE. It is rebuilt here from adm.ps1's OWN AST and
+    # THE TABLE IS NOT MAINTAINED BY DISCIPLINE. It is rebuilt here from adm.ps1's OWN AST and
     # compared both ways, because drift is silent and bidirectional:
     #   a verb in the switch but not the table  -> refused before it ever runs
     #   a verb in the table but not the switch  -> falls through to a passphrase prompt again
@@ -162,7 +162,7 @@ Check 'the sub-verb table matches the switch arms it guards' {
     $bad.Count -eq 0 -and $declared.Keys.Count -ge 15
 }
 Check 'the help text is pure ASCII, because 5.1 renders the rest as mojibake' {
-    # ⛔ CHECKED ON THE RENDERED OUTPUT, NOT THE SOURCE. These files are BOM-less UTF-8 and
+    # CHECKED ON THE RENDERED OUTPUT, NOT THE SOURCE. These files are BOM-less UTF-8 and
     # Windows PowerShell 5.1 reads them as the system ANSI codepage, so a non-ASCII character in
     # a DISPLAYED string arrives as garbage on the one runtime that matters most. Plain `#`
     # comments are exempt -- they are never rendered -- which is why a source-level scan would
@@ -234,7 +234,7 @@ Check 'whatif does not change state' {
 
 "== gui: xaml loads and every named control resolves =="
 
-# ⛔ FROM HERE ON, THE SAME RULES THE GUI ACTUALLY RUNS UNDER.
+# FROM HERE ON, THE SAME RULES THE GUI ACTUALLY RUNS UNDER.
 #
 # The CLI checks above drive adm.ps1 as a subprocess, so this file never needed StrictMode and
 # never had it. But Start-AdmGui.ps1 runs under `Set-StrictMode -Version 2.0`, where reading a
@@ -255,7 +255,7 @@ $guiAst = [System.Management.Automation.Language.Parser]::ParseFile(
     (Join-Path $repo 'gui\Start-AdmGui.ps1'), [ref]$null, [ref]$null)
 
 Check 'xaml parses and EVERY control the code-behind asks for resolves' {
-    # ⭐ The list is read from the GUI's own $ui bootstrap rather than copied here. A duplicated
+    # The list is read from the GUI's own $ui bootstrap rather than copied here. A duplicated
     # list is a list that drifts, and the way it fails is the worst possible one: a control the
     # code wires up but the markup never declared is $null, so the handler silently does nothing
     # and the feature looks present. Derived, this fails the moment the two disagree.
@@ -274,7 +274,7 @@ Check 'xaml parses and EVERY control the code-behind asks for resolves' {
     $missing.Count -eq 0
 }
 Check 'EVERY $ui.<name> the code touches is actually bound' {
-    # ⛔ THE TEST THAT WOULD HAVE CAUGHT TWO SHIPPED CRASHES. $ui is a HASHTABLE, so a key that
+    # THE TEST THAT WOULD HAVE CAUGHT TWO SHIPPED CRASHES. $ui is a HASHTABLE, so a key that
     # was never populated returns $null in SILENCE -- Set-StrictMode's property check does not
     # apply to hashtable key access. The null then flows into something that does throw, and
     # because this runs under $ErrorActionPreference = 'Stop', a terminating error inside a WPF
@@ -341,7 +341,7 @@ Check 'no XML comment contains a double hyphen' {
 }
 
 "== gui: the handlers that crashed actually RUN =="
-# ⛔ WHY THIS EXISTS. Two crashes shipped because the GUI was verified by loading the XAML and
+# WHY THIS EXISTS. Two crashes shipped because the GUI was verified by loading the XAML and
 # resolving control names, which proves a window builds and proves nothing about clicking
 # anything. These bind a real window to the GUI's own $ui list, lift the real handlers out of
 # the file, and CALL them. Pattern-matching the source would not have caught either bug.
@@ -411,7 +411,7 @@ Check 'userAccountControl decodes to named flags' {
     ($names -contains 'NORMAL_ACCOUNT') -and ($names -contains 'DONT_EXPIRE_PASSWORD') -and $names.Count -eq 2
 }
 Check 'A BIT TABLE KEYED BY INTEGER IS NOT INDEXED POSITIONALLY' {
-    # ⛔ The bug this pins. An [ordered] hashtable indexed with an INTEGER does a POSITIONAL
+    # The bug this pins. An [ordered] hashtable indexed with an INTEGER does a POSITIONAL
     # lookup, so $h[0x1000000] ran off the end and returned $null -- which then blew up one
     # indirection later as "ContainsKey: Key cannot be null". High bits must still decode.
     $f = @(ConvertFrom-AdmUac -Value 0x01000000)
@@ -467,11 +467,11 @@ Check 'AN EMPTY VALUE IS OMITTED, not rendered as a blank row' {
     $ui.DetailBody.Children.Count -eq $withValue
 }
 Check 'NO NON-ASCII IN A DISPLAYED STRING' {
-    # ⛔ These files are UTF-8 with NO BOM, and Windows PowerShell 5.1 reads a BOM-less script as
+    # These files are UTF-8 with NO BOM, and Windows PowerShell 5.1 reads a BOM-less script as
     # the system ANSI codepage -- so a middle dot in a string literal reached the window as "A?".
     # Comments are exempt: they are never rendered.
     #
-    # ⚠ IT USED TO SCAN gui\Start-AdmGui.ps1 AND NOTHING ELSE, so a marker character in adm.ps1's
+    # IT USED TO SCAN gui\Start-AdmGui.ps1 AND NOTHING ELSE, so a marker character in adm.ps1's
     # -Json help text shipped anyway and reached the console as garbage on 5.1 (2026-08-28). A
     # check scoped to one file protects one file; the rule is about every string a user ever
     # sees. Same hand-listed-scope failure as the no-plain-read check, in a check rather than in
@@ -479,7 +479,7 @@ Check 'NO NON-ASCII IN A DISPLAYED STRING' {
     $files = @(Get-ChildItem (Join-Path $repo 'gui') -Filter '*.ps1') +
              @(Get-ChildItem (Join-Path $repo 'scripts') -Filter '*.ps1') +
              @(Get-Item (Join-Path $repo 'adm.ps1'))
-    # ⛔ A CONTROL THAT CANNOT LEGITIMATELY BE EMPTY. If the enumeration ever breaks -- a renamed
+    # A CONTROL THAT CANNOT LEGITIMATELY BE EMPTY. If the enumeration ever breaks -- a renamed
     # folder, a filter that matches nothing -- this check would scan ZERO files, find zero
     # problems, and report PASS. That is the silent-empty-result shape inside the guard itself,
     # which is the failure it exists to prevent, so the count is asserted rather than assumed.
@@ -528,7 +528,7 @@ Check 'plumbing and the escape hatch are NOT offered as fields' {
     $true
 }
 Check 'AN UNTOUCHED FORM SENDS NOTHING' {
-    # ⛔ The one that matters. Set-AdmUser treats an empty string as CLEAR, so sending every field
+    # The one that matters. Set-AdmUser treats an empty string as CLEAR, so sending every field
     # on every save would wipe each attribute the user did not happen to fill in.
     Seed-Edit @{ Title='Analyst'; Department='Ops'; Office='' } @{ Title='Analyst'; Department='Ops'; Office='' }
     (Get-EditChanges).Count -eq 0
@@ -563,7 +563,7 @@ Check 'the editor re-reads before seeding, rather than trusting a cached object'
 }
 
 "== gui: a script runs OFF the ui thread and can be cancelled =="
-# ⛔ WHY. The first version called the script inline. Pointed at a real domain,
+# WHY. The first version called the script inline. Pointed at a real domain,
 # Get-MachineIdentity -FromDirectory contacts every computer in turn and the window locked up
 # solid, with no way to stop it. WPF cannot repaint while a handler is still running, so the only
 # fix is to not run it there. These checks EXECUTE the runner rather than reading the source.
@@ -656,7 +656,7 @@ Check 'export writes the domain profiles' {
     (Test-Path -LiteralPath $dioFile) -and $r.Domains -ge 3
 }
 Check 'NO CREDENTIAL VALUE REACHES THE FILE' {
-    # ⛔ The property that makes this file safe to email or hand over. -cmatch, case-SENSITIVE:
+    # The property that makes this file safe to email or hand over. -cmatch, case-SENSITIVE:
     # -match would hit the file's own note, "No credentials are present in this file".
     $t = [System.IO.File]::ReadAllText($dioFile)
     $j = $t | ConvertFrom-Json
@@ -701,7 +701,7 @@ Check 'IT MARKS, IT DOES NOT DELETE' {
     @($all | Where-Object { $_.message -eq 'clear-probe two' }).Count -eq 1
 }
 Check "'reviewed' survives a round trip through the reader" {
-    # ⛔ The bug this pins. ConvertTo-AdmLogEntry projects every entry onto $AdmLogFields, so a
+    # The bug this pins. ConvertTo-AdmLogEntry projects every entry onto $AdmLogFields, so a
     # field missing from that list is silently discarded on READ however correctly it was
     # written -- marking an entry reviewed appeared to do nothing at all.
     $e = @(Get-AdmLog -Days 7 -Problems -Last 300 -IncludeReviewed |

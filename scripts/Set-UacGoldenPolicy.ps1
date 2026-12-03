@@ -18,17 +18,17 @@
 
   Windows ships 5 / 3 / 1 for the last three, so a stock machine differs from golden on all of them.
 
-  ⚠ WHAT THIS POSTURE MEANS, stated once and plainly: UAC stays ON, but an administrator elevates
+  WHAT THIS POSTURE MEANS, stated once and plainly: UAC stays ON, but an administrator elevates
   with no consent dialog, so `Start-Process -Verb RunAs` succeeds silently and unattended. That is
   the point -- it is what gives scripts and scheduled jobs a standing elevation path -- and it is
   also a real reduction in interactive protection on a shared or user-facing machine. Apply it to
   runners, not to someone's daily workstation, unless that is the deliberate intent.
 
-  ⚠ EnableLUA IS NOT LIVE UNTIL A REBOOT. The other three take effect immediately. A machine that
+  EnableLUA IS NOT LIVE UNTIL A REBOOT. The other three take effect immediately. A machine that
   had UAC fully off (EnableLUA=0) is still effectively off until it restarts, so this script exits
   3 to say so rather than claiming success.
 
-  ⚠ LocalAccountTokenFilterPolicy and FilterAdministratorToken are deliberately LEFT UNSET in
+  LocalAccountTokenFilterPolicy and FilterAdministratorToken are deliberately LEFT UNSET in
   golden. This script reports them if present and never removes them: an
   Administrators-group member can already get a FULL token over Windows OpenSSH regardless of UAC,
   and deleting those values could take away someone's remote admin path.
@@ -71,13 +71,13 @@ Set-StrictMode -Version 2.0
 
 # --- run somewhere else, if asked ------------------------------------------------------------
 #
-# ⭐ THE SCRIPT SENDS ITSELF. Rather than restructuring the whole body into a scriptblock, the
+# THE SCRIPT SENDS ITSELF. Rather than restructuring the whole body into a scriptblock, the
 # file's own text is rebuilt as a scriptblock on the far side and called with the SAME parameters
 # by splatting -- so the logic below is written once and behaves identically local or remote.
 # -ComputerName is deliberately left out of what is forwarded, or the remote copy would try to
 # hop again.
 #
-# ⚠ `#requires` IS NOT ENFORCED ON A RECREATED SCRIPTBLOCK -- it only applies to script FILES. The
+# `#requires` IS NOT ENFORCED ON A RECREATED SCRIPTBLOCK -- it only applies to script FILES. The
 # elevation check further down is what actually guards the write, and it runs on the far side
 # where it belongs.
 if ($ComputerName) {

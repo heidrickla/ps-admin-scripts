@@ -3,7 +3,7 @@
   Verify the WRITE paths against a real domain controller. Makes real changes; cleans up after.
 
 .DESCRIPTION
-  ⛔ THIS ONE WRITES. That is what separates it from Invoke-AdmLiveTests.ps1, which is read-only
+  THIS ONE WRITES. That is what separates it from Invoke-AdmLiveTests.ps1, which is read-only
   and deliberately so. The two must not be merged and must not be run by the same runner: a
   read-only probe can be pointed at anything, and this cannot.
 
@@ -12,7 +12,7 @@
   pass -- a green tick bought by manufacturing the thing the test needed proves nothing about
   production.
 
-  ⚠ NOT IN Invoke-AdmTests.ps1's SUITE LIST, on purpose. That runner has to work on a target PC
+  NOT IN Invoke-AdmTests.ps1's SUITE LIST, on purpose. That runner has to work on a target PC
   with no directory in reach, so a suite needing a DC would make "the toolkit is broken" and "you
   are not on the network" the same red line.
 
@@ -99,7 +99,7 @@ $domainDn = ConvertTo-AdmDistinguishedName -DnsDomain $Target
 $ouDn = "OU=$WorkOu,$domainDn"
 $created = $false
 
-# ⛔ EVERY OBJECT THIS RUN CREATES IS NAMED UNIQUELY, and that is not tidiness -- it is the
+# EVERY OBJECT THIS RUN CREATES IS NAMED UNIQUELY, and that is not tidiness -- it is the
 # difference between a suite that can be run twice and one that cannot.
 #
 # Deleting the work OU leaves a TOMBSTONE for everything inside it, and tombstones persist for the
@@ -107,7 +107,7 @@ $created = $false
 # finds this run's tombstone AND every previous run's, and Restore-AdmObject correctly refuses to
 # guess between them. Measured: the fifth run failed with "matched 5 deleted objects".
 #
-# ⚠ THE PRODUCT WAS RIGHT AND THE TEST WAS WRONG -- the refusal is exactly the behaviour we want,
+# THE PRODUCT WAS RIGHT AND THE TEST WAS WRONG -- the refusal is exactly the behaviour we want,
 # and a fixed name turned it into a self-inflicted failure that looks like a regression. Same
 # shape as a size limit chosen against a lab: a value that happens to work once.
 $tag = [guid]::NewGuid().ToString('N').Substring(0, 6)
@@ -296,7 +296,7 @@ try {
             $null = Remove-AdmOrganizationalUnit -Target $Target -Identity $ouDn -Recurse -RemoveProtection -Confirm:$false
             Ok "removed $ouDn and everything in it"
         } catch {
-            # ⛔ LOUD. Leaving objects behind in a directory is the one failure this script must
+            # LOUD. Leaving objects behind in a directory is the one failure this script must
             # never report quietly, because the next run will collide with them.
             Bad "CLEANUP FAILED -- '$ouDn' MAY STILL EXIST and must be removed by hand: $($_.Exception.Message)"
         }

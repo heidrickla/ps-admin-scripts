@@ -11,7 +11,7 @@
   fails with "the target principal name is incorrect", or works intermittently depending on which
   DC answered, and nothing in the application logs points at the directory.
 
-  ⚠ HOW THEY ACTUALLY ARISE, measured 2026-08-27. A modern domain controller ENFORCES SPN
+  HOW THEY ACTUALLY ARISE, measured 2026-08-27. A modern domain controller ENFORCES SPN
   uniqueness at write time: an attempt to add an SPN that another object in the SAME DOMAIN
   already holds is rejected outright with "A constraint violation occurred". So within one
   healthy domain you largely cannot create this by hand -- which is why a scan of a healthy
@@ -30,7 +30,7 @@
   granted to its old SID; if two accounts carry the same historical SID, or one account's
   sIDHistory contains another LIVE account's SID, both get access intended for one.
 
-  ⚠ WHAT THIS DOES NOT CHECK, AND WHY. objectSid cannot genuinely duplicate WITHIN a domain --
+  WHAT THIS DOES NOT CHECK, AND WHY. objectSid cannot genuinely duplicate WITHIN a domain --
   the RID master hands out each RID once, so a scan for duplicate objectSid inside one domain
   finds nothing by construction and would be theatre. The duplicate-SID problem people usually
   mean is a LOCAL MACHINE SID shared by machines cloned without sysprep, and that is not visible
@@ -54,7 +54,7 @@
     20  a repair failed
     30  a read was truncated, so "no duplicates" could not be established -- NOT clean
 
-  ⛔ 30 EXISTS BECAUSE A DUPLICATE IS FOUND BY COMPARING TWO OBJECTS. If one of a pair sits past
+  30 EXISTS BECAUSE A DUPLICATE IS FOUND BY COMPARING TWO OBJECTS. If one of a pair sits past
   the size limit the pair is never compared, so the finding never appears -- and this script's
   whole answer is the ABSENCE of findings. A truncated run does not report fewer duplicates, it
   reports NONE, and exiting 0 would tell every caller reading that code that the domain is clean.
@@ -83,7 +83,7 @@ if (-not (Get-Module ADAdmin)) {
     Import-Module (Join-Path (Split-Path -Parent $PSScriptRoot) 'ADAdmin\ADAdmin.psd1')
 }
 
-# ⚠ WAS `if ($Raw -is [byte[]])`, WHICH IS FALSE FOR EVERY REAL SEARCH RESULT. A directory hands
+# WAS `if ($Raw -is [byte[]])`, WHICH IS FALSE FOR EVERY REAL SEARCH RESULT. A directory hands
 # binary attributes back as Object[] of Byte, so that test never fired and this fell through to
 # [string]$Raw -- printing "1 4 0 0 0 0 0 5 21 ..." where a SID belonged. Grouping still found
 # genuine duplicates (identical bytes give identical soup), so it failed silently and the lab run
@@ -94,7 +94,7 @@ function ConvertTo-SidString {
 }
 
 $findings = @()
-# ⚠ A CAVEAT RECORDED RATHER THAN CODED. `servicePrincipalName` is read plainly below, not through
+# A CAVEAT RECORDED RATHER THAN CODED. `servicePrincipalName` is read plainly below, not through
 # Get-AdmRangedProp -- so an account with more than ~1500 SPNs would read as having NONE and its
 # duplicates would vanish. The asymmetry mildly favours covering it, since absence is exactly what
 # this script reports as clean. It is left alone on purpose: 1500 SPNs on one account is not a
@@ -221,7 +221,7 @@ if (-not $RepairSpn) {
                        'revokes whatever access it was carrying, which may be exactly what someone ' +
                        'still relies on -- that is a migration decision, not a repair a script should make.')
     }
-    # ⚠ FINDINGS BEAT TRUNCATION IN THE EXIT CODE. 10 already means "act on this"; a caller that
+    # FINDINGS BEAT TRUNCATION IN THE EXIT CODE. 10 already means "act on this"; a caller that
     # gets 30 instead would be told the run was inconclusive and might treat the real duplicates
     # above as unconfirmed. Truncation only decides the code when the alternative would have been
     # a CLEAN 0, which is the only claim it can falsify.

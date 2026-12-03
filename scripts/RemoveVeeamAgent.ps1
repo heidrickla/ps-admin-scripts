@@ -32,11 +32,11 @@ $ErrorActionPreference = 'Continue'
 
 # --- run somewhere else, if asked ------------------------------------------------------------
 #
-# ⭐ THE SCRIPT SENDS ITSELF: its own text is rebuilt as a scriptblock on the far side, so the
+# THE SCRIPT SENDS ITSELF: its own text is rebuilt as a scriptblock on the far side, so the
 # cleanup logic below is written once and is identical local or remote. -ComputerName is not
 # forwarded, or the remote copy would try to hop again.
 #
-# ⚠ THE `#requires -RunAsAdministrator` AT THE TOP IS NOT ENFORCED ON THE FAR SIDE -- it applies
+# THE `#requires -RunAsAdministrator` AT THE TOP IS NOT ENFORCED ON THE FAR SIDE -- it applies
 # to script FILES, not to a recreated scriptblock. In practice a WinRM session for an
 # administrator is already elevated, but that is the session's doing, not this line's.
 if ($ComputerName) {

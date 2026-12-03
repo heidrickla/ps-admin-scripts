@@ -5,7 +5,7 @@
 #   Impact   -- what will actually break because of it (so "is this worth fixing" is answerable)
 #   Remedy   -- what the fix WILL DO, before it does it
 #
-# ⛔ RULES FOR EVERY CHECK IN THIS FILE:
+# RULES FOR EVERY CHECK IN THIS FILE:
 #   1. A check NEVER changes anything. Scanning is safe to run at any time, on anything.
 #   2. A check that cannot run reports 'unknown'. It NEVER reports 'pass' because it could not
 #      look -- "I could not check" and "there is no problem" are different answers, and
@@ -298,7 +298,7 @@ $script:AdmDomainChecks = @(
 
 # Read the DC's own clock from the rootDSE -- the only way to measure skew without trusting this
 # machine's idea of the time.
-# ⚠ AUTHENTICATED, not anonymous. A hardened DC refuses anonymous rootDSE reads, and the failure
+# AUTHENTICATED, not anonymous. A hardened DC refuses anonymous rootDSE reads, and the failure
 # is silent: the properties come back empty rather than raising, so the check reported "could not
 # read the time" against a DC that answers this fine with a credential. Measured on a lab domain controller.
 function Get-AdmClockSkew {

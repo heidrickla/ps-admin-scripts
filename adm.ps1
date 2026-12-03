@@ -43,7 +43,7 @@ Import-Module (Join-Path $PSScriptRoot 'ADAdmin\ADAdmin.psd1') -Force -ErrorActi
 
 function Read-AdmArgs {
     param([string[]]$Tokens)
-    # ⛔ $Tokens ARRIVES AS $null ON A BARE `adm`, EVEN THOUGH THE CALLER WRITES @($Rest). With no
+    # $Tokens ARRIVES AS $null ON A BARE `adm`, EVEN THOUGH THE CALLER WRITES @($Rest). With no
     # remaining arguments $Rest is $null, and binding @($null) to a [string[]] parameter collapses
     # it back to $null rather than keeping a one-element array. Under Set-StrictMode 2.0
     # $null.Count THROWS -- so running `adm` with no arguments, which is the first thing anyone
@@ -51,7 +51,7 @@ function Read-AdmArgs {
     # the usage banner. Measured 2026-08-28; every suite invokes adm WITH arguments, which is
     # exactly why nothing caught it.
     #
-    # ⚠ The Where-Object is not redundant. If the collapse ever stops happening, @($null) has a
+    # The Where-Object is not redundant. If the collapse ever stops happening, @($null) has a
     # Count of ONE, and this would parse a phantom empty token instead of no tokens at all.
     $Tokens = @($Tokens | Where-Object { $null -ne $_ })
     $o = @{}
@@ -80,7 +80,7 @@ function Opt { param([string]$Name, $Default = $null)
 
 function Write-Result {
     param($Data, [string]$Cmd, [string]$Note)
-    # ⛔ TRUNCATION HAS TO BE IN THE ENVELOPE, NOT ONLY IN A WARNING. A cut read announces itself
+    # TRUNCATION HAS TO BE IN THE ENVELOPE, NOT ONLY IN A WARNING. A cut read announces itself
     # with Write-Warning, which is fine for a person and USELESS to the caller this envelope
     # exists for: a script reading stdout as JSON never sees the warning stream. It would take
     # `data` -- the first 200 of 3000 accounts -- for the domain, and act on it. Every other
@@ -225,17 +225,17 @@ function Confirm-Unlocked {
 function Get-RequiredOpt {
     param([string]$Name)
     $v = Opt $Name
-    # ⛔ A USAGE MISTAKE IS NOT AN UNRECOGNISED FAILURE. This used to `throw`, which the outer
+    # A USAGE MISTAKE IS NOT AN UNRECOGNISED FAILURE. This used to `throw`, which the outer
     # catch handed to Resolve-AdmDiagnosis -- and no catalog rule matches "Missing required
     # option", so `adm user list -target` (a flag with no value, one of the commonest typos there
     # is) printed "Something failed, and this is not a failure the toolkit recognises" and exited
     # 1. The real message survived only in the technical detail underneath.
     #
-    # ⚠ Two things were wrong and the exit code is the one that matters to a caller: 1 says
+    # Two things were wrong and the exit code is the one that matters to a caller: 1 says
     # "error", 2 says "you typed it wrong", and every other usage refusal in this file already
     # says 2. Routing through Write-Failure gives the plain message and the right code.
     #
-    # ⚠ `$v -is [bool]` is the VALUELESS FLAG case: Read-AdmArgs stores a bare `-target` at the
+    # `$v -is [bool]` is the VALUELESS FLAG case: Read-AdmArgs stores a bare `-target` at the
     # end of the line as $true, so without this the value handed on would be the string 'True'.
     if (-not $v -or $v -is [bool]) {
         $why = if ($v -is [bool]) { "-$Name was given without a value" } else { "-$Name is required" }
@@ -404,14 +404,14 @@ $yes = [bool](Opt 'yes')
 # prompt a script cannot answer is just a hang.
 $confirmPref = -not ($yes -or $NonInteractive)
 
-# ⛔ ONE RESET, HERE, FOR THE WHOLE INVOCATION. The truncation flag is sticky by design, and this
+# ONE RESET, HERE, FOR THE WHOLE INVOCATION. The truncation flag is sticky by design, and this
 # process runs exactly one command -- so clearing it once before dispatch and reading it once in
 # Write-Result covers every read the command makes, however many searches a cmdlet runs
 # internally. Nesting cannot confuse it because there is no nesting: one command, one process.
 Reset-AdmSearchTruncated
 
 try {
-    # ⛔ REJECT A MISSING SUB-VERB BEFORE ASKING FOR A CREDENTIAL. Several command groups call
+    # REJECT A MISSING SUB-VERB BEFORE ASKING FOR A CREDENTIAL. Several command groups call
     # Confirm-Unlocked at the TOP of their block, before the sub-verb switch -- so `adm domain`,
     # `adm user`, `adm group`, `adm ou` and `adm object` with no sub-verb PROMPTED FOR A
     # PASSPHRASE and only rejected the command afterwards. Two things wrong with that, and the
@@ -423,14 +423,14 @@ try {
     #   * it asks a HUMAN TO TYPE A SECRET for a command that was never going to run. A typo
     #     should cost a usage message, not a passphrase
     #
-    # ⚠ Checked here rather than by moving five Confirm-Unlocked calls, because the ordering is
+    # Checked here rather than by moving five Confirm-Unlocked calls, because the ordering is
     # the bug and a guard at the front fixes every group at once -- including any added later.
-    # ⚠ AN UNKNOWN SUB-VERB IS THE SAME PATH AS A MISSING ONE. `adm domain bogus` reached
+    # AN UNKNOWN SUB-VERB IS THE SAME PATH AS A MISSING ONE. `adm domain bogus` reached
     # Confirm-Unlocked exactly as `adm domain` did, so the first version of this guard -- which
     # only checked for an EMPTY $Sub -- fixed half the bug. A typo is far likelier than an
     # omission, so it fixed the less common half.
     #
-    # ⛔ THIS TABLE MUST NOT DRIFT FROM THE SWITCH ARMS BELOW, and it is not maintained by
+    # THIS TABLE MUST NOT DRIFT FROM THE SWITCH ARMS BELOW, and it is not maintained by
     # discipline: tests\CliGui.Tests.ps1 rebuilds it from adm.ps1's own AST and fails if the two
     # disagree in either direction. A sub-verb added below and missing here would be refused
     # before it ran; one removed below and left here would fall through to a prompt again.

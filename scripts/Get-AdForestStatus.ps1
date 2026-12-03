@@ -53,7 +53,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-# ⚠ NOT `-Force`. A forced import creates a FRESH module instance, and the unlocked store lives in
+# NOT `-Force`. A forced import creates a FRESH module instance, and the unlocked store lives in
 # module scope -- so force-importing here silently re-locks the caller's session and this script
 # then fails with "The credential store is locked" about a store the caller had just unlocked.
 # Import only if it is not already loaded.
@@ -212,7 +212,7 @@ foreach ($dc in $dcs) {
 
     $host_ = if ($dc.Dns) { $dc.Dns } else { $dc.Name }
 
-    # ⛔ "its name does not resolve from here" is NOT "the DC is down". Outside the forest, the
+    # "its name does not resolve from here" is NOT "the DC is down". Outside the forest, the
     # forest's own DNS is usually the only thing that knows these names, so calling that a failure
     # would report a healthy estate as broken every time this runs from a non-joined machine.
     $resolves = $false

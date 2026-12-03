@@ -11,7 +11,7 @@ function Get-AdmPasswordPolicy {
       Read from the domain naming context. MaxPasswordAgeDays is what "expiring soon" is measured
       against.
 
-      ⚠ THIS IS THE DEFAULT DOMAIN POLICY ONLY. Fine-grained password policies (PSOs) can override
+      THIS IS THE DEFAULT DOMAIN POLICY ONLY. Fine-grained password policies (PSOs) can override
       it for specific users or groups, and nothing here reads those -- so an account governed by a
       PSO may expire on a different schedule than this implies. Treat an expiry date computed from
       this as indicative, not authoritative, wherever PSOs are in use.
@@ -33,7 +33,7 @@ function Get-AdmPasswordPolicy {
             }
         }
 
-        # ⚠ READ VIA A SEARCH, not DirectoryEntry.Properties. maxPwdAge, minPwdAge and
+        # READ VIA A SEARCH, not DirectoryEntry.Properties. maxPwdAge, minPwdAge and
         # lockoutDuration are LargeInteger attributes: a search returns them as Int64, a
         # DirectoryEntry returns a COM object whose ToString is "System.__ComObject". Reading
         # them the other way silently produced a BLANK maximum password age against a real DC --
@@ -156,7 +156,7 @@ function Remove-AdmSpn {
       For clearing a DUPLICATE SPN. An SPN must be unique in the forest: while two accounts claim
       the same one, Kerberos issues a ticket for neither, so the service fails to authenticate.
 
-      ⚠ Removing it from the WRONG account breaks the half that was working. The SPN belongs on
+      Removing it from the WRONG account breaks the half that was working. The SPN belongs on
       whichever account actually runs the service; this cmdlet does not and cannot know which
       that is, so it removes exactly what it is told and nothing more.
     #>

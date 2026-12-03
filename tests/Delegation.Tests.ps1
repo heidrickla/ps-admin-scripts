@@ -4,7 +4,7 @@ Set-StrictMode -Version 2.0
 
 # The logic behind Get-AdDelegation and Get-AdLockoutSource, tested offline.
 #
-# ⛔ WHY NOT AGAINST A REAL DOMAIN. The interesting cases here are a domain with a genuinely
+# WHY NOT AGAINST A REAL DOMAIN. The interesting cases here are a domain with a genuinely
 # dangerous delegation on it and an account actually locking out, and the lab forest can produce
 # NEITHER on demand: lockoutThreshold is 0 there so a lockout cannot be induced, and lockoutTime
 # is system-managed so one cannot be faked either (a DC refuses a direct write of a non-zero
@@ -59,7 +59,7 @@ Check 'ReadProperty is 0x10'                         { [int]$T::ReadProperty -eq
 function Test-Right { param([int]$Mask, [int]$Want) ($Mask -band $Want) -eq $Want }
 
 Check 'THE NAIVE TEST IS TRUE WHERE IT MUST BE FALSE' {
-    # ⛔ The bug, pinned. `-band GenericAll -ne 0` on a plain ReadProperty ACE is NON-ZERO,
+    # The bug, pinned. `-band GenericAll -ne 0` on a plain ReadProperty ACE is NON-ZERO,
     # because 0x10 is one of the bits inside 0xF01FF. Run against the real domain-head DACL of
     # a lab domain controller it turned 4 DCSync holders into 16, including Everyone, Authenticated Users and
     # CREATOR OWNER. A report that accuses Everyone is a report nobody believes twice.
@@ -83,7 +83,7 @@ Check 'REAL MASK 0xE01BD (Domain Admins on the domain head) carries WriteDacl bu
     (Test-Right 0xE01BD $WRITE_DACL) -and -not (Test-Right 0xE01BD $GENERIC_ALL)
 }
 Check 'an ACE-kind table keyed by INTEGER would silently lose the high rights' {
-    # ⚠ Why Get-AdDelegationAceKind is a chain of ifs and not a lookup table. An [ordered]
+    # Why Get-AdDelegationAceKind is a chain of ifs and not a lookup table. An [ordered]
     # hashtable indexed by an int does a POSITIONAL lookup, so asking for entry 0x40000 of a
     # 3-entry table returns nothing at all -- no error, no match, and WriteDacl is never decoded.
     $t = [ordered]@{ 16 = 'ReadProperty'; 32 = 'WriteProperty'; 262144 = 'WriteDacl' }
@@ -153,7 +153,7 @@ Check 'plain ReadProperty is not DCSync -- the naive-mask regression' {
     @(Get-DcSyncHolder @((Ace 'S-1-1-0' $READ_PROPERTY $GUID_NONE))).Count -eq 0
 }
 Check 'THE REAL LAB DOMAIN-HEAD ACES yield exactly the four built-ins' {
-    # ⭐ The exact ACEs read off the live domain head on 2026-08-28, replayed. Everyone,
+    # The exact ACEs read off the live domain head on 2026-08-28, replayed. Everyone,
     # Authenticated Users, CREATOR OWNER and SELF appear on that DACL and must NOT come out.
     $real = @(
         (Ace 'S-1-1-0'      $READ_PROPERTY $GUID_NONE)
@@ -176,7 +176,7 @@ Check 'THE REAL LAB DOMAIN-HEAD ACES yield exactly the four built-ins' {
     ($h -contains 'S-1-5-21-1-2-3-512') -and ($h -contains 'S-1-5-21-1-2-3-519')
 }
 Check 'ENTERPRISE DOMAIN CONTROLLERS is excluded by the RULE, not by an exception list' {
-    # ⭐ The point of the both-rights rule. S-1-5-9 holds -Get and not -All on every clean domain,
+    # The point of the both-rights rule. S-1-5-9 holds -Get and not -All on every clean domain,
     # so it falls out arithmetically. No allow-list is needed, and none can therefore go stale.
     @(Get-DcSyncHolder @(
         (Ace 'S-1-5-9' 0x20094 $GUID_NONE),
@@ -242,7 +242,7 @@ function Test-Reported {
 }
 
 Check 'A WELL-KNOWN BUILT-IN HOLDING DCSYNC IS NOT REPORTED AS A PROBLEM' {
-    # ⭐ What the task asked for explicitly. Domain Admins, Enterprise Admins, Administrators and
+    # What the task asked for explicitly. Domain Admins, Enterprise Admins, Administrators and
     # SYSTEM hold it on every domain in existence; scoring them as findings is pure noise, and
     # noise is how the real one gets scrolled past.
     (-not (Test-Reported 'S-1-5-32-544' $domSid)) -and
@@ -287,7 +287,7 @@ function Test-KeyCredWrite {
 }
 Check 'the attribute GUID is caught'      { Test-KeyCredWrite (Ace "$domSid-1121" $WRITE_PROPERTY $GUID_KEYCRED) }
 Check 'THE PROPERTY SET IS CAUGHT TOO' {
-    # ⛔ Measured on a lab domain controller: the DEFAULT grant of this is on the Private-Information PROPERTY SET,
+    # Measured on a lab domain controller: the DEFAULT grant of this is on the Private-Information PROPERTY SET,
     # not on the attribute. A scanner matching only the attribute GUID finds nothing on any
     # domain, healthy or compromised, and reports clean.
     Test-KeyCredWrite (Ace "$domSid-1121" $WRITE_PROPERTY $GUID_PRIVATE)
@@ -322,7 +322,7 @@ function Get-MaxBadCount {
 
 $t0 = [datetime]::new(2026, 8, 28, 10, 0, 0, [System.DateTimeKind]::Utc)
 Check 'THE DC WITH THE NEWEST FAILURE IS CHOSEN, NOT THE FIRST ONE READ' {
-    # ⛔ The whole reason this script exists. DC01 answers 0 and DC03 holds the evidence; a
+    # The whole reason this script exists. DC01 answers 0 and DC03 holds the evidence; a
     # single-DC read hits DC01 and reports that nothing is wrong with a locked account.
     $rows = @(
         (DcRow 'DC01' 0 $null)
@@ -359,7 +359,7 @@ function Get-LockoutExit {
 Check 'every DC answered and nothing found -> 0'     { (Get-LockoutExit 0 0 $false) -eq 0 }
 Check 'every DC answered and something found -> 10'  { (Get-LockoutExit 0 1 $false) -eq 10 }
 Check 'A DC DID NOT ANSWER -> 30, EVEN WITH FINDINGS' {
-    # ⛔ The newest bad password may be on the DC that was unreachable, so the source named is at
+    # The newest bad password may be on the DC that was unreachable, so the source named is at
     # best a lower bound. A check that could not look NEVER reports a pass -- and it must not be
     # allowed to report a confident 10 either.
     (Get-LockoutExit 1 1 $false) -eq 30
@@ -426,7 +426,7 @@ Check 'lockoutDuration 0 means "until an admin unlocks", and is not null' {
 
 "== the CSV must not lose the evidence =="
 Check 'EXPORT-CSV TAKES ITS HEADER FROM THE FIRST ROW ONLY' {
-    # ⛔ The bug found on 2026-08-28. The first finding emitted is the policy row, which has only
+    # The bug found on 2026-08-28. The first finding emitted is the policy row, which has only
     # the seven standard fields; every per-DC column on the later rows was dropped and the file
     # looked like a successful export.
     $p = Join-Path $work 'ragged.csv'
@@ -483,7 +483,7 @@ foreach ($s in @('Get-AdDelegation', 'Get-AdLockoutSource')) {
 $delegSrc = Get-Content (Join-Path $repo 'scripts\Get-AdDelegation.ps1') -Raw
 $lockSrc  = Get-Content (Join-Path $repo 'scripts\Get-AdLockoutSource.ps1') -Raw
 
-# ⚠ A "the source must NOT contain X" test has to look at CODE, not at the file. These scripts
+# A "the source must NOT contain X" test has to look at CODE, not at the file. These scripts
 # document the wrong forms in order to warn about them -- Get-AdLockoutSource explains why it
 # filters lockoutTime>=1 "rather than (lockoutTime=*)" -- so a raw text search fails on the
 # comment that exists to prevent the very bug being tested for. Tokenising and dropping the
@@ -510,10 +510,10 @@ Check 'the delegation audit has NO write path' {
     -not ($delegCode -match '\bCommitChanges\b|\bAddAccessRule\b|\bSetAccessRule\b|\bRemoveAccessRule\b|\bSetOwner\b|\bUnlock-AdmUser\b|\bSet-AdmUserEnabled\b')
 }
 Check 'the delegation audit sets SecurityMasks EXPLICITLY' {
-    # ⛔ Without this the SD_FLAGS control is never sent and the server decides what to return --
+    # Without this the SD_FLAGS control is never sent and the server decides what to return --
     # including the SACL, which needs SeSecurityPrivilege. Owner must be in the set or the
     # ownership section reports "no owner" on every object.
-    # ⚠ Whitespace-tolerant, because Get-CodeOnly joins TOKENS with a space and the brackets of a
+    # Whitespace-tolerant, because Get-CodeOnly joins TOKENS with a space and the brackets of a
     # type literal are tokens of their own: "[X]::Owner" comes back as "[ X ] :: Owner". A regex
     # written against the file's own spacing passes on the raw source and fails here for a reason
     # that has nothing to do with the code -- which is what it did, twice, before this comment.
@@ -523,7 +523,7 @@ Check 'the delegation audit uses the correct mask test everywhere' {
     # The naive form must not reappear. A search for "-band $RIGHT_..." NOT followed by the -eq
     # that makes it correct.
     $naive = '-band\s+\$RIGHT_[A-Z_]+\s*\)?\s*-ne\s+0'
-    # ⛔ Prove the guard can actually fire before trusting that it did not. A regex that matches
+    # Prove the guard can actually fire before trusting that it did not. A regex that matches
     # nothing passes this test for ever, whatever the code says.
     $canFail = ('if (($mask -band $RIGHT_GENERIC_ALL) -ne 0) { }' -match $naive)
     $canFail -and ([regex]::Matches($delegCode, $naive).Count -eq 0)

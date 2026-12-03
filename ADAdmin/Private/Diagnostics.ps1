@@ -11,7 +11,7 @@
 #   FIX             -- concrete, ordered, each one something a person can DO
 #   TECHNICAL       -- the raw codes, kept for whoever does want them
 #
-# ⛔ RULE FOR THIS FILE: never guess. If no rule matches, say so plainly and hand over the raw
+# RULE FOR THIS FILE: never guess. If no rule matches, say so plainly and hand over the raw
 # error rather than inventing a plausible cause. A confident wrong diagnosis is worse than
 # "unrecognised" -- it sends someone to fix the wrong thing.
 
@@ -255,7 +255,7 @@ $script:AdmDiagnosisRules = @(
         )
     }
     @{
-        # ⛔ MUST STAY BELOW READ-TRUNCATED. The first rule whose Match returns true wins, and
+        # MUST STAY BELOW READ-TRUNCATED. The first rule whose Match returns true wins, and
         # this pattern is a SUPERSET of that one -- put it first and the specific diagnosis can
         # never fire, silently, with no error anywhere. Asserted in tests/Truncation.Tests.ps1.
         Code = 'SIZE-LIMIT-EXCEEDED'

@@ -7,7 +7,7 @@
   wrongly, because the evidence is NOT REPLICATED and the obvious query reads one domain
   controller and reports its answer as the domain's.
 
-  ⛔ badPwdCount AND badPasswordTime ARE PER-DC. Every domain controller keeps its own count of
+  badPwdCount AND badPasswordTime ARE PER-DC. Every domain controller keeps its own count of
   failed passwords for an account, and neither attribute replicates. Read one DC and you learn
   what that DC saw -- which, if the machine spraying stale credentials authenticates against a
   different one, is zero. The account is locked, the count reads 0, and the report says there is
@@ -20,7 +20,7 @@
   WHAT IT DOES
 
   Policy       lockoutThreshold, lockoutDuration and lockoutObservationWindow off the domain head,
-               so the numbers are read rather than assumed. ⚠ A threshold of 0 means lockout is
+               so the numbers are read rather than assumed. A threshold of 0 means lockout is
                DISABLED domain-wide and no account can ever lock; that is reported, because
                "no locked accounts" then means something completely different.
                Fine-grained password policies are detected and reported where they exist, since
@@ -29,20 +29,20 @@
   Per-DC read  Every domain controller is asked for badPwdCount, badPasswordTime and lockoutTime
                for the account. The DC holding the NEWEST badPasswordTime is named, because that
                is the only DC whose Security log is worth opening.
-               ⛔ A domain controller that does not answer makes the result UNKNOWN, not clean --
+               A domain controller that does not answer makes the result UNKNOWN, not clean --
                the newest attempt may be the one on the DC that was unreachable. Exit code 30.
 
   Event 4740   Read from the PDC emulator, which is where every lockout is recorded regardless of
                which DC processed the failures. Event 4740 names the CALLING COMPUTER, which is
                the actual answer to "from what?".
-               ⚠ This usually fails from outside the domain, and it fails for a reason that has
+               This usually fails from outside the domain, and it fails for a reason that has
                nothing to do with the account: Get-WinEvent reaches a remote log over RPC/DCOM,
                which is routinely blocked, and reading Security needs rights this toolkit does not
                assume. When it cannot be read the script says so in those words. It never reports
                "no source found" for a log it could not open.
 
   -Unlock      Clears the lockout through Unlock-AdmUser. Honours -WhatIf.
-               ⚠ Unlocking without finding the source is a treadmill: the stale credential is
+               Unlocking without finding the source is a treadmill: the stale credential is
                still on the machine and the account locks again within the observation window.
 
 .EXAMPLE
@@ -64,7 +64,7 @@
       Invoke-AdmAdsiSearch against it, returns that DC's own badPwdCount and badPasswordTime.
     - Domain controllers are found by (&(objectCategory=computer)(userAccountControl:...:=8192)),
       which returned DC01$ with its dNSHostName.
-      ⛔ (objectClass=nTDSDSA) RETURNS NOTHING from the domain naming context -- those objects
+      (objectClass=nTDSDSA) RETURNS NOTHING from the domain naming context -- those objects
       live in the CONFIGURATION NC. Measured: 0 hits against DC=corp,DC=example,DC=com, 1 hit against
       CN=Configuration,DC=corp,DC=example,DC=com. It is used here only as the fallback, with that base.
     - The PDC is found from the domain head's fSMORoleOwner, by trimming the leading
@@ -74,7 +74,7 @@
     - Get-WinEvent against the DC failed with "The RPC server is unavailable"
       (System.Diagnostics.Eventing.Reader.EventLogException). That is the expected result from
       outside the domain and it is what the degradation path below was written against.
-  NOT VERIFIED: ⚠ NO LOCKOUT WAS EVER OBSERVED. The lab forest has lockoutThreshold 0, so a
+  NOT VERIFIED: NO LOCKOUT WAS EVER OBSERVED. The lab forest has lockoutThreshold 0, so a
   lockout cannot be induced there, and lockoutTime is system-managed -- a DC refuses a direct
   write of a non-zero value, so one cannot be faked either. Everything downstream of "an account
   is actually locked" -- the newest-wins selection across DCs, the severity scoring, and the 4740
@@ -110,7 +110,7 @@ $couldNotCheck = New-Object System.Collections.ArrayList
 $changeFailed  = $false
 $now = (Get-Date).ToUniversalTime()
 
-# ⛔ EVERY ROW CARRIES EVERY COLUMN, even when the value is null. Export-Csv takes its header from
+# EVERY ROW CARRIES EVERY COLUMN, even when the value is null. Export-Csv takes its header from
 # the FIRST object it is given and silently drops any property the later ones add -- so when the
 # first row was a policy finding with only the seven standard fields, the CSV came out with seven
 # columns and the per-DC evidence, which is the entire point of this script, was not in the file.
@@ -173,13 +173,13 @@ try { $ctx = Get-AdmTargetContextPublic -Target $Target -Tier $Tier } catch {
 $domainDn = ConvertTo-AdmDistinguishedName -DnsDomain $ctx.Domain.DnsDomain
 $configDn = "CN=Configuration,$domainDn"
 
-# ⛔ EVERY READ GOES THROUGH HERE, WHICH IS WHY THE TRUNCATION CHECK DOES TOO. Exit 0 on this
+# EVERY READ GOES THROUGH HERE, WHICH IS WHY THE TRUNCATION CHECK DOES TOO. Exit 0 on this
 # script means "ran, nothing found" -- and a locked account past the size limit is never read, so
 # it can never be found. A truncated run therefore reports the reassuring answer rather than a
 # short one. It becomes unchecked coverage, which already drives exit 30 ("ran, but at least one
 # check could NOT be reached"), because that is exactly what happened.
 #
-# ⚠ Buffered rather than streamed: the flag can only be read once the enumeration has finished.
+# Buffered rather than streamed: the flag can only be read once the enumeration has finished.
 function Search-AdLockoutDir {
     param([string]$Filter, [string[]]$Properties, [string]$SearchBase, [int]$Max = 0)
     $lim = $(if ($Max) { $Max } else { $Limit })
@@ -206,7 +206,7 @@ try {
     if (-not $head) {
         Note-Unchecked 'the domain lockout policy' 'the domain object did not come back'
     } else {
-        # ⚠ Read with a SEARCH, never through DirectoryEntry.Properties. Every duration on the
+        # Read with a SEARCH, never through DirectoryEntry.Properties. Every duration on the
         # domain object comes back as a COM object that way, and [int64] on it throws -- or worse,
         # silently yields a blank, which makes every threshold comparison below match nothing.
         $rawT = Get-AdmRawProp $head 'lockoutthreshold'
@@ -283,7 +283,7 @@ if (-not $dcs.Count) {
     Note-Unchecked 'the list of domain controllers' 'no domain controller could be enumerated, so the per-DC read below cannot run and every bad-password count is UNKNOWN'
 }
 
-# ⭐ THE ADDRESS PROBLEM, and it is not an edge case for a portable toolkit. A domain controller
+# THE ADDRESS PROBLEM, and it is not an edge case for a portable toolkit. A domain controller
 # advertises itself by dNSHostName -- dc01.corp.example.com -- and from a machine outside the
 # forest that name does not resolve, because the only DNS that knows it is the forest's own. So
 # each DC is tried by its advertised name first and then by every address in the domain profile,
@@ -359,14 +359,14 @@ try {
                             -Properties @('samaccountname', 'distinguishedname') -Max 5)) {
             [void]$accounts.Add([string](Get-AdmRawProp $u 'samaccountname'))
         }
-        # ⚠ NOT Write-Error here. With $ErrorActionPreference = 'Stop' that throws, and the throw
+        # NOT Write-Error here. With $ErrorActionPreference = 'Stop' that throws, and the throw
         # would be swallowed by this function's own catch below and reported as "could not check
         # which accounts are locked" -- which is the wrong answer twice over: the directory
         # answered perfectly well, and what it said is that there is no such account.
         if (-not $accounts.Count) { $identityMissing = $true }
     } else {
         # lockoutTime IS replicated urgently, so any DC can answer "who is locked right now".
-        # ⚠ (lockoutTime>=1) rather than (lockoutTime=*): an account that has been UNLOCKED keeps
+        # (lockoutTime>=1) rather than (lockoutTime=*): an account that has been UNLOCKED keeps
         # the attribute with a value of 0, so the presence test matches every account that has
         # ever been locked, which is a completely different question.
         foreach ($u in @(Search-AdLockoutDir -Filter '(&(objectCategory=person)(objectClass=user)(lockoutTime>=1))' `
@@ -421,7 +421,7 @@ foreach ($sam in $accounts) {
         }
         if (-not $got) {
             [void]$unreachable.Add($dc.Name)
-            # ⛔ NOT a warning to be scrolled past. The whole method is "ask every DC and take the
+            # NOT a warning to be scrolled past. The whole method is "ask every DC and take the
             # newest"; a DC that did not answer may be holding the newest attempt, so the answer
             # below is at best a lower bound.
             Note-Unchecked "the bad-password counters for '$sam' on $($dc.Name)" `
@@ -434,7 +434,7 @@ foreach ($sam in $accounts) {
         continue
     }
 
-    # ⭐ NEWEST WINS, and only among the DCs that actually answered. Sorting on a $null
+    # NEWEST WINS, and only among the DCs that actually answered. Sorting on a $null
     # BadPasswordTime is the trap here: a DC that has never seen a failure for this account sorts
     # as if it had, so it is filtered out BEFORE the sort rather than compared inside it.
     $withTime = @($perDc | Where-Object { $null -ne $_.BadPasswordTime })
@@ -503,7 +503,7 @@ foreach ($sam in $accounts) {
 
 # --- 6. event 4740 on the PDC ---------------------------------------------------------------------
 
-# ⛔ Deliberately NOT Get-AdmWindowsEvent. That cmdlet reads the LOCAL machine's System and
+# Deliberately NOT Get-AdmWindowsEvent. That cmdlet reads the LOCAL machine's System and
 # Application logs, and it excludes Security on purpose. What is needed here is the Security log
 # of a REMOTE domain controller, which is a different operation with a different failure mode.
 function Get-AdLockoutEvent {
@@ -560,7 +560,7 @@ if (-not $SkipEventLog) {
         }
 
         if ($eventError) {
-            # ⛔ SAY WHAT WAS TESTED, NOT WHAT IT MEANS. This failure bounds the TRANSPORT to the
+            # SAY WHAT WAS TESTED, NOT WHAT IT MEANS. This failure bounds the TRANSPORT to the
             # event log. It says nothing about the account, and reporting "no source found" here
             # would be a claim about evidence that was never read.
             $hint = if ($eventError.Exception.Message -match '(?i)RPC server is unavailable') {
@@ -582,7 +582,7 @@ if (-not $SkipEventLog) {
                 $matched++
                 # For 4740 the CALLING COMPUTER is carried in TargetDomainName -- which is a
                 # genuinely confusing field name, and the reason this is read by name and the raw
-                # first line of the message is reported alongside it. ⚠ NOT verified against a
+                # first line of the message is reported alongside it. NOT verified against a
                 # real 4740: no lockout could be induced on the lab (lockoutThreshold 0).
                 $caller = if ($d.ContainsKey('TargetDomainName')) { $d['TargetDomainName'] } else { $null }
                 $first = if ($e.Message) { (($e.Message -split "`r?`n")[0]).Trim() } else { '(no message text)' }
@@ -665,7 +665,7 @@ if ($dcs.Count -eq 1) {
                    'DC, a single-DC read is how the wrong answer gets produced.')
 }
 
-# ⛔ The house contract: 20 first -- a failed change is more urgent than an incomplete read --
+# The house contract: 20 first -- a failed change is more urgent than an incomplete read --
 # then 30, because a check that could not run must never be reported as a pass.
 if ($changeFailed) {
     Write-Warning 'At least one unlock FAILED; those accounts are still locked.'

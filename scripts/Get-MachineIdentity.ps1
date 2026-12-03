@@ -6,7 +6,7 @@
   Machines imaged without a proper sysprep /generalize carry identifiers that were meant to be
   unique. This collects them per machine and compares across the set.
 
-  ⛔ READ THIS BEFORE ACTING ON A DUPLICATE MACHINE SID. A shared machine SID is NOT the
+  READ THIS BEFORE ACTING ON A DUPLICATE MACHINE SID. A shared machine SID is NOT the
   domain-breaking problem it is usually assumed to be. Domain membership, authentication and
   group policy all key off the COMPUTER ACCOUNT's SID, which the domain issues and which is
   unique for every machine no matter how it was imaged. Microsoft retired NewSID in 2009 for
@@ -20,7 +20,7 @@
     * Software that keys licensing or identity off the machine SID.
     * Removable media and offline access where a local SID is the only identity available.
 
-  ⚠ AND THE ONE PEOPLE USUALLY MEAN. When cloned machines "disappear from WSUS", or take each
+  AND THE ONE PEOPLE USUALLY MEAN. When cloned machines "disappear from WSUS", or take each
   other's place in an inventory, the culprit is almost never the SID -- it is a duplicate
   SusClientId, or a duplicate MachineGuid. Those are collected here too, and SusClientId is the
   one duplicate on this list that has a safe, scripted repair.
@@ -230,7 +230,7 @@ if ($FromDirectory) {
     $targets = @(Get-AdmComputer -Target $Target -Tier $Tier -Limit $MaxMachines |
                     ForEach-Object { if ($_.DnsHostName) { $_.DnsHostName } else { $_.Name } })
 
-    # ⚠ SAY THE SIZE OF THE JOB BEFORE STARTING IT. This contacts every machine in turn over
+    # SAY THE SIZE OF THE JOB BEFORE STARTING IT. This contacts every machine in turn over
     # WinRM, and the ones that ANSWER are not the problem -- each one that is switched off,
     # decommissioned or firewalled costs the full connection timeout before it fails. On a real
     # domain that is the majority, and the run takes hours rather than the seconds a lab
@@ -259,14 +259,14 @@ else {
         catch { Write-Warning "Could not take a credential from the store: $($_.Exception.Message)" }
     }
 
-    # ⛔ A BOUNDED CONNECTION ATTEMPT. Invoke-Command has no timeout parameter of its own; the
+    # A BOUNDED CONNECTION ATTEMPT. Invoke-Command has no timeout parameter of its own; the
     # wait is governed by the WSMan session option, so it has to be set here. Without it an
     # unreachable machine blocks on the operating system's default, which is far longer than
     # anyone waiting on a fleet sweep would choose.
     $so = New-PSSessionOption -OpenTimeout ($TimeoutSeconds * 1000) -CancelTimeout 5000 `
                               -OperationTimeout ($TimeoutSeconds * 1000)
 
-    # ⭐ ONE CALL WITH THE WHOLE LIST, NOT A LOOP. Invoke-Command fans out across -ThrottleLimit
+    # ONE CALL WITH THE WHOLE LIST, NOT A LOOP. Invoke-Command fans out across -ThrottleLimit
     # machines at once; a foreach contacts them strictly one at a time. The difference is the
     # difference between working and not: at roughly 150 computers per domain, and a timeout paid
     # once per machine that is switched off, sequential is ~40 minutes of nothing while parallel
@@ -293,7 +293,7 @@ else {
         }
     }
 
-    # ⛔ EVERY MACHINE THAT DID NOT ANSWER IS STILL RECORDED, as UNKNOWN. Dropping them would make
+    # EVERY MACHINE THAT DID NOT ANSWER IS STILL RECORDED, as UNKNOWN. Dropping them would make
     # a partial sweep look like a complete one -- and with a fan-out the ones that fail come back
     # on the error stream rather than as exceptions, so they have to be matched back to their
     # machine by name deliberately.

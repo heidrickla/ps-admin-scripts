@@ -7,14 +7,14 @@
   installed, and requiring a module the box may not have would defeat the point. Each suite
   prints PASS/FAIL per check and exits non-zero on any failure.
 
-  ⛔ EVERY SUITE HERE IS OFFLINE, AND THAT IS DELIBERATE. This has to work on a target PC with no
+  EVERY SUITE HERE IS OFFLINE, AND THAT IS DELIBERATE. This has to work on a target PC with no
   directory in reach; a suite needing a domain controller would turn "the toolkit is broken" and
   "you are not on the network" into the same red line. The handful of claims that genuinely
   cannot be made without a live directory -- chiefly that a real DirectorySearcher returns
   SizeLimit+1 rows when more exist -- live in `tests\live\Invoke-AdmLiveTests.ps1`, which is run
   by hand against a real forest and is NOT in the list below.
 
-  ⚠ RUN THIS UNDER WINDOWS POWERSHELL 5.1, not only PowerShell 7. Two real bugs found on
+  RUN THIS UNDER WINDOWS POWERSHELL 5.1, not only PowerShell 7. Two real bugs found on
   2026-08-26 -- `Split-Path -LiteralPath -Parent` (invalid parameter-set combination) and member
   enumeration over an empty property collection -- are accepted by 7 and fail on 5.1. Testing
   only on 7 tests a laxer world than the one this ships into.

@@ -3,7 +3,7 @@
   Checks that need a REAL domain controller, and cannot be proved by the mock provider.
 
 .DESCRIPTION
-  ⛔ THIS IS NOT PART OF Invoke-AdmTests AND MUST NOT BE. That runner has to work on a target PC
+  THIS IS NOT PART OF Invoke-AdmTests AND MUST NOT BE. That runner has to work on a target PC
   with no directory in reach; a suite that needs a domain controller would turn "the toolkit is
   broken" and "you are not on the network" into the same red line.
 
@@ -15,11 +15,11 @@
   offline suite stayed green. That is precisely the class of bug the flag exists to catch, so it
   would be a poor joke to let the detector have it.
 
-  ⭐ EVERY "the warning fired" CHECK HAS A HIGH-LIMIT COUNTERPART. Proving only that a detector
+  EVERY "the warning fired" CHECK HAS A HIGH-LIMIT COUNTERPART. Proving only that a detector
   fires cannot tell a working one from one wired to complain every time -- and an audit that
   cries incomplete on every run is ignored within a week.
 
-  ⚠ READ-ONLY. Nothing here creates, changes or deletes a directory object. It forces truncation
+  READ-ONLY. Nothing here creates, changes or deletes a directory object. It forces truncation
   with -Limit 1 rather than by writing thousands of objects.
 
 .PARAMETER Target
@@ -56,7 +56,7 @@ function Check($name, [scriptblock]$b) {
     try { if (& $b) { "  PASS  $name" } else { "  FAIL  $name"; $script:fail++ } }
     catch { "  FAIL  $name -- $($_.Exception.Message.Split([char]10)[0])"; $script:fail++ }
 }
-# ⛔ A SKIP IS NOT A PASS AND MUST NOT READ LIKE ONE. Forcing truncation needs at least two
+# A SKIP IS NOT A PASS AND MUST NOT READ LIKE ONE. Forcing truncation needs at least two
 # objects of whatever kind the script under test reads, and a small domain may not have them --
 # a single-DC lab cannot make the lockout script's DC enumeration overflow at any limit. Saying
 # so is honest; quietly passing because the warning did not fire would be the same lie this
@@ -66,7 +66,7 @@ function Skip($name, $why) { "  SKIP  $name -- $why"; $script:skipped++ }
 # The limit that is guaranteed to truncate a read of $Count objects, or $null if nothing can.
 function TruncLimit([int]$Count) { if ($Count -ge 2) { $Count - 1 } else { $null } }
 
-# ⛔ NOT -Force, AND NOT IF ALREADY LOADED. Re-importing discards module state, and the unlocked
+# NOT -Force, AND NOT IF ALREADY LOADED. Re-importing discards module state, and the unlocked
 # store lives in module state -- so a -Force here locks the store out from under a caller that
 # had just unlocked it, and every check below fails with "The credential store is locked" as
 # though the credentials were wrong. The offline suites can use -Force because they set up their
@@ -91,7 +91,7 @@ Check "limit $($n-1) returns $($n-1) rows and reports TRUNCATED" {
     $r.Count -eq ($n - 1) -and (Get-AdmSearchTruncated)
 }
 Check "limit $n returns $n rows and reports NOT truncated" {
-    # ⛔ THE CHECK THAT JUSTIFIES OVER-FETCHING AT ALL. `$rows.Count -ge $limit` fails here: it
+    # THE CHECK THAT JUSTIFIES OVER-FETCHING AT ALL. `$rows.Count -ge $limit` fails here: it
     # cannot tell "exactly $limit objects exist" from "stopped at $limit".
     Reset-AdmSearchTruncated
     $r = @(Get-AdmUser -Target $Target -Limit $n)
@@ -130,14 +130,14 @@ Check 'a truncated child count is reported as a floor, never as a number' {
 }
 
 "== Get-AdmGpo: the refusal that could not be fired until it took a parameter =="
-# ⛔ THE PUREST INSTANCE OF THE CLASS. Get-AdmGpo REFUSES rather than answering when its gPLink
+# THE PUREST INSTANCE OF THE CLASS. Get-AdmGpo REFUSES rather than answering when its gPLink
 # scan is truncated, because every link it missed would make a LIVE policy report as Unlinked --
 # the filter people use to decide what is safe to delete. But the limit was hardcoded at 50000
 # and no reachable estate has 50000 linked containers, so the most important safety behaviour in
 # that cmdlet had never run and COULD NOT BE MADE TO RUN by anyone. Worse than the privileged
 # audit's `0 -ge 1500` guard: that one could never fire, this one could not even be asked to.
 #
-# ⚠ -LinkLimit exists FOR THIS. It is deliberately not surfaced on `adm gpo list`, because
+# -LinkLimit exists FOR THIS. It is deliberately not surfaced on `adm gpo list`, because
 # raising a limit past a real truncation is the wrong affordance for an operator.
 $links = @(Get-AdmSearchResult -Target $Target -Limit 50000 -Filter '(gPLink=*)' -Properties @('distinguishedname'))
 "  $($links.Count) container(s) with a gPLink"
@@ -156,7 +156,7 @@ if (-not $lim) {
         }
     }
     Check 'and a complete scan does NOT refuse' {
-        # ⭐ The half that separates a working refusal from a broken cmdlet. A guard that always
+        # The half that separates a working refusal from a broken cmdlet. A guard that always
         # fires carries exactly as much information as one that never does.
         $g = @(Get-AdmGpo -Target $Target -LinkLimit 50000)
         "     $($g.Count) GPO(s)"
@@ -165,7 +165,7 @@ if (-not $lim) {
 }
 
 "== the ranged read, where a three-state field must be a real boolean on a clean read =="
-# ⛔ THE NEGATIVE CONTROL FOR null-MEANS-UNKNOWN. Get-AdmPasswordSettingsPolicy reads
+# THE NEGATIVE CONTROL FOR null-MEANS-UNKNOWN. Get-AdmPasswordSettingsPolicy reads
 # msDS-PSOAppliesTo through Get-AdmRangedProp and sets Unlinked to $null when that read was cut,
 # because "applies to nobody" is the conclusion somebody deletes a policy on. That design is only
 # worth anything if a COMPLETE read yields a real $true/$false -- a three-state field that came
@@ -191,7 +191,7 @@ if ($ModuleOnly) {
     if ($fail) { "FAILED: $fail"; exit 1 } else { "all live module checks passed"; exit 0 }
 }
 
-# ⛔ THE AUDIT SCRIPTS, WHERE THE FINDING IS THE ABSENCE. Each is run twice: once at -Limit 1 to
+# THE AUDIT SCRIPTS, WHERE THE FINDING IS THE ABSENCE. Each is run twice: once at -Limit 1 to
 # force truncation, once at a limit far above the domain, so a detector that is simply always on
 # fails just as loudly as one that never fires.
 $scripts = Join-Path $repo 'scripts'
@@ -201,7 +201,7 @@ function Warnings([string]$Script, [hashtable]$Params) {
     @($w | ForEach-Object { "$_" })
 }
 
-# ⛔ THE TRIGGER LIMIT IS MEASURED, NEVER TYPED. `-Limit 1` only forces truncation if the script
+# THE TRIGGER LIMIT IS MEASURED, NEVER TYPED. `-Limit 1` only forces truncation if the script
 # reads at least two objects, and which objects it reads differs per script -- a lab with one
 # domain controller cannot make the lockout script's DC enumeration overflow at ANY limit. A
 # hardcoded 1 therefore passes or fails according to how many objects the domain happens to hold
@@ -238,7 +238,7 @@ Check 'a generous limit exits 0 or 10' {
 }
 
 "== Get-AdPrivilegedAccess: a cut read becomes unchecked coverage =="
-# ⚠ LIMIT 1, NOT n-1. This script makes a dozen reads of different KINDS -- group members,
+# LIMIT 1, NOT n-1. This script makes a dozen reads of different KINDS -- group members,
 # delegation flags, roastable accounts, adminCount orphans -- and there is no single count to
 # derive a trigger from. 1 is the only limit that overflows every read returning two or more
 # rows, whatever they are. If even that produces nothing the domain is too small to force it, and
@@ -307,7 +307,7 @@ Check 'a generous limit records NONE' {
 }
 
 "== Invoke-AdmSweep: a partially-read domain is not a clean estate =="
-# ⛔ THE SWEEP IS THE PARENT, so the child exit codes cannot save it -- it does its OWN reads for
+# THE SWEEP IS THE PARENT, so the child exit codes cannot save it -- it does its OWN reads for
 # the cross-domain collision maps. And cross-domain makes a cut read WORSE than a single-domain
 # one: a collision is found by comparing two holders, so one truncated domain silently removes
 # every pair with a leg in it, including pairs whose other leg was read perfectly.
@@ -337,7 +337,7 @@ Check 'a generous limit sweeps clean, so PARTIAL means something' {
     $LASTEXITCODE -in @(0, 10) -and @($w | Where-Object { "$_" -match 'PARTIAL' }).Count -eq 0
 }
 
-# ⛔ MODE 1 IS A DIFFERENT CODE PATH AND NEEDS ITS OWN LIVE CHECK. The cross-domain mode does its
+# MODE 1 IS A DIFFERENT CODE PATH AND NEEDS ITS OWN LIVE CHECK. The cross-domain mode does its
 # own reads; this one runs a CHILD SCRIPT per domain and reads its exit code. Forcing the child to
 # exit 30 is the only way to exercise the branch that decides whether "could not look" is reported
 # as a hard failure -- and it is the branch most recently rewritten.

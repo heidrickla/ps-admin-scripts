@@ -20,15 +20,15 @@ function New-AdmComputer {
       Creates the account in the state a join expects: sAMAccountName ending in '$' and
       userAccountControl 4096 (WORKSTATION_TRUST_ACCOUNT), which is ENABLED.
 
-      ⛔ IT IS NOT CREATED DISABLED, and that is deliberate. A disabled computer account cannot be
+      IT IS NOT CREATED DISABLED, and that is deliberate. A disabled computer account cannot be
       joined to -- the join fails with an access error that says nothing about the account being
       disabled -- so "create it safely disabled and enable it later" is a trap, not caution.
 
-      ⚠ THE NAME LIMIT IS 15 CHARACTERS, not 20 and not 64. A computer's sAMAccountName is the
+      THE NAME LIMIT IS 15 CHARACTERS, not 20 and not 64. A computer's sAMAccountName is the
       NetBIOS name plus '$', and NetBIOS names cap at 15. The directory rejects a longer one with
       a message about attribute syntax that does not mention the limit, so it is checked here.
 
-      ⚠ -Path MATTERS MORE THAN IT LOOKS. It defaults to CN=Computers, which is where an unstaged
+      -Path MATTERS MORE THAN IT LOOKS. It defaults to CN=Computers, which is where an unstaged
       join would have put the machine anyway -- and that is a container, so no Group Policy can be
       linked to it. If you are pre-staging in order to control which policy applies, pass the OU.
     .EXAMPLE
@@ -105,7 +105,7 @@ function Set-AdmComputer {
     .DESCRIPTION
       The fields an administrator owns: description, location, managedBy and displayName.
 
-      ⛔ IT DELIBERATELY WILL NOT TOUCH dNSHostName OR servicePrincipalName ON AN EXISTING
+      IT DELIBERATELY WILL NOT TOUCH dNSHostName OR servicePrincipalName ON AN EXISTING
       ACCOUNT. The machine maintains both itself, and the SPNs are derived from the DNS name --
       editing either by hand desynchronises them from what the machine will register at its next
       startup, and the symptom is Kerberos failing for that host with an error about the ticket

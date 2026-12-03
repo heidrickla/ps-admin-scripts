@@ -51,7 +51,7 @@ Import-Module (Join-Path $ModuleRoot 'ADAdmin\ADAdmin.psd1') -Force
 # Set-UacGoldenPolicy writes under HKLM. `#requires` is enforced by PowerShell before the first
 # line runs, so an unelevated session cannot even start them.
 #
-# ⛔ NOT AUTO-ELEVATED ON EVERY LAUNCH, DELIBERATELY. Elevating can land in a DIFFERENT user
+# NOT AUTO-ELEVATED ON EVERY LAUNCH, DELIBERATELY. Elevating can land in a DIFFERENT user
 # profile when the person running this is not themselves an administrator -- and the credential
 # store lives in that profile, so the elevated window would come up with no store, or the wrong
 # one. That looks like data loss. Elevation is offered instead, on a button, and the store path is
@@ -358,7 +358,7 @@ function Show-DomainEditor {
         $ui.DomDcs.Text      = (@($Domain.DomainControllers) -join ', ')
         if ($Domain.UseSsl) { $ui.DomSslOn.IsChecked = $true } else { $ui.DomSslOff.IsChecked = $true }
 
-        # ⛔ The name is the KEY the credentials are filed under, so it is read-only here.
+        # The name is the KEY the credentials are filed under, so it is read-only here.
         # Changing it would register a second domain and orphan the first one's credentials --
         # an edit that behaves like a copy. Remove and re-add if a rename is really wanted.
         $ui.DomName.IsReadOnly = $true
@@ -480,7 +480,7 @@ function Invoke-Search {
     Show-ContentPane 'results'
     Set-Status "searching $kind in $t ..."
     try {
-        # ⚠ AN EXPLICIT LIMIT, because the cmdlet default is 200 and this is the most-used read in
+        # AN EXPLICIT LIMIT, because the cmdlet default is 200 and this is the most-used read in
         # the window. An empty search box matches everything, so on any real domain the default
         # silently showed the first 200 accounts and called it the answer.
         $searchLimit = 20000
@@ -495,7 +495,7 @@ function Invoke-Search {
         $ui.ResultGrid.ItemsSource = $script:Rows
         $ui.EmptyText.Visibility = if ($script:Rows.Count) { 'Collapsed' } else { 'Visible' }
         $ui.EmptyText.Text = 'Nothing matched.'
-        # ⛔ THE CAVEAT HAS TO OUTLIVE THE STATUS BAR, because the data it qualifies does. A status
+        # THE CAVEAT HAS TO OUTLIVE THE STATUS BAR, because the data it qualifies does. A status
         # line saying "the first 20000 only" is gone the moment anything else is clicked, while
         # the partial grid stays on screen looking like the whole answer. It goes above the grid,
         # where it cannot be separated from what it is about.
@@ -635,7 +635,7 @@ function Show-LogDetail {
     if (-not $sel) { return }
     $e = $sel.Entry
 
-    # ⛔ EVERY FIELD READ THROUGH Get-AdmRawProp, NOT `$e.title`.
+    # EVERY FIELD READ THROUGH Get-AdmRawProp, NOT `$e.title`.
     #
     # A log entry is JSON and carries only the keys that were actually written; a Windows event
     # has no `why`, `fix`, `code` or `technical` at all, and a plain log line has no `title`
@@ -724,7 +724,7 @@ function Show-LogPanel {
 
 # --- scripts -----------------------------------------------------------------------------------
 
-# ⭐ EVERYTHING THE PANEL KNOWS ABOUT A SCRIPT IS READ FROM THE SCRIPT.
+# EVERYTHING THE PANEL KNOWS ABOUT A SCRIPT IS READ FROM THE SCRIPT.
 #
 # The synopsis, every parameter, its type, its ValidateSet, which parameter set it belongs to,
 # whether it is mandatory, and whether the script supports -WhatIf all come out of the file's own
@@ -737,7 +737,7 @@ function Get-ScriptInfo {
 
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$null)
 
-    # ⚠ NOT GetReflectionName(): that method does not exist on TypeName under Windows PowerShell
+    # NOT GetReflectionName(): that method does not exist on TypeName under Windows PowerShell
     # 5.1 and throws "does not contain a method named 'GetReflectionName'". .Name is present on
     # both runtimes. The suffix is stripped because [Parameter()] and [ParameterAttribute()] are
     # the same attribute written two ways.
@@ -784,7 +784,7 @@ function Get-ScriptInfo {
     # .Parameters off $null throws under StrictMode and took the whole panel down.
     $declared = if ($paramBlock) { @($paramBlock.Parameters) } else { @() }
 
-    # ⛔ NOT EVERY SCRIPT TAKES -Target. The directory ones do; the MACHINE ones -- RemoveVeeamAgent,
+    # NOT EVERY SCRIPT TAKES -Target. The directory ones do; the MACHINE ones -- RemoveVeeamAgent,
     # Set-UacGoldenPolicy -- act on a computer and have no notion of a forest. The runner used to
     # pass -Target unconditionally, so those failed with "A parameter cannot be found that matches
     # parameter name 'Target'" before doing anything at all.
@@ -919,7 +919,7 @@ function Build-ScriptForm {
             # A closed set of values is a set of buttons, not a box to mistype into.
             $wp = New-Object Windows.Controls.WrapPanel
             $btns = @()
-            # ⭐ A [string[]] with a ValidateSet takes SEVERAL values at once -- the privilege
+            # A [string[]] with a ValidateSet takes SEVERAL values at once -- the privilege
             # audit's -Section is Membership, Delegation, Roastable, Hygiene, AdminCount, Krbtgt
             # and you are meant to be able to ask for three of them. Radio buttons would cap that
             # at one and quietly remove a feature, so an array gets toggles instead.
@@ -1039,7 +1039,7 @@ function Get-ScriptArguments {
 function Refresh-Scripts {
     $items = New-Object System.Collections.ArrayList
 
-    # ⛔ $ModuleRoot, NOT `$ui.ScriptRoot` -- that key never existed. $ui is a HASHTABLE, so a
+    # $ModuleRoot, NOT `$ui.ScriptRoot` -- that key never existed. $ui is a HASHTABLE, so a
     # missing key returns $null in silence even under Set-StrictMode 2.0 (the strict property
     # check does not apply to hashtable key access), and `Split-Path -Parent $null` then throws.
     # With $ErrorActionPreference = 'Stop' an unhandled terminating error inside a WPF event
@@ -1124,11 +1124,11 @@ function Build-OuTree {
 
     $ui.OuTree.Items.Clear()
     Set-Status "reading the structure of $target ..."
-    # ⭐ -IncludeContainers, because CN=Users, CN=Computers and CN=Builtin are objectClass
+    # -IncludeContainers, because CN=Users, CN=Computers and CN=Builtin are objectClass
     # `container` (Builtin is `builtinDomain`), NOT organizationalUnit -- and on a default domain
     # every account still lives in CN=Users. Without them this tree showed one OU and no users at
     # all. Measured on a lab domain controller: 1 OU, 0 users reachable.
-    # ⛔ 2000 WAS A LAB NUMBER. A real estate has far more OUs, and a truncated tree looks exactly
+    # 2000 WAS A LAB NUMBER. A real estate has far more OUs, and a truncated tree looks exactly
     # like a complete one -- you simply do not see the branch you were looking for and conclude it
     # does not exist. High enough that a hit means something is wrong, and a hit is reported.
     $ouLimit = 50000
@@ -1154,7 +1154,7 @@ function Build-OuTree {
     $root.Foreground = $win.FindResource('Accent')
     $root.IsExpanded = $true
 
-    # ⭐ THE DIRECTORY'S OWN PLUMBING IS HIDDEN BY DEFAULT, as ADUC hides it behind "Advanced
+    # THE DIRECTORY'S OWN PLUMBING IS HIDDEN BY DEFAULT, as ADUC hides it behind "Advanced
     # Features". Asking for containers gets you CN=System and everything under it -- DNS zones,
     # WinsockServices, ComPartitionSets, and a row of GUID-named containers -- which buried the
     # seven containers an administrator actually works in. Measured on a lab domain controller: the standard view is
@@ -1209,7 +1209,7 @@ function Build-OuTree {
     [void]$ui.OuTree.Items.Add($root)
     $ous  = @($script:TreeOus | Where-Object { (Get-AdmRawProp $_ 'ObjectClass' 'organizationalUnit') -eq 'organizationalUnit' }).Count
     $cont = @($script:TreeOus).Count - $ous
-    # ⚠ Say how many were hidden. A filtered tree presented as the whole directory is the kind of
+    # Say how many were hidden. A filtered tree presented as the whole directory is the kind of
     # quiet omission this toolkit refuses everywhere else.
     $ui.TreeCountText.Text = "$ous OU(s), $cont container(s)" +
         $(if ($hidden) { "  ($hidden system container(s) hidden -- switch to Advanced)" } else { '' }) +
@@ -1246,7 +1246,7 @@ function Show-OuContents {
     }
     $gp = Get-AdmRawProp $ou 'GpoLinkCount'
     if ($gp) { $bits += "$gp linked GPO(s)" }
-    # ⭐ Said out loud, because "why is my policy not applying to the accounts in CN=Users" is a
+    # Said out loud, because "why is my policy not applying to the accounts in CN=Users" is a
     # support call that this one field answers. Group Policy links to sites, domains and OUs --
     # never to a container.
     $cls = [string](Get-AdmRawProp $ou 'ObjectClass' '')
@@ -1259,7 +1259,7 @@ function Show-OuContents {
     $kind = Get-TreeKind
     Set-Status "listing $kind directly in $($ou.Name) ..."
     try {
-        # ⭐ OneLevel, not Subtree. "What is in this OU" means the objects directly in it -- a
+        # OneLevel, not Subtree. "What is in this OU" means the objects directly in it -- a
         # subtree listing shows everything underneath and makes a parent OU look like it contains
         # the whole domain, which is exactly the confusion a tree is supposed to remove.
         Reset-AdmSearchTruncated
@@ -1291,7 +1291,7 @@ function Show-TreePanel {
 
 # --- deleted objects ------------------------------------------------------------------------------
 #
-# ⛔ THE RESTORABILITY IS SHOWN BEFORE THE CLICK, NOT AFTER IT. With the Recycle Bin enabled a
+# THE RESTORABILITY IS SHOWN BEFORE THE CLICK, NOT AFTER IT. With the Recycle Bin enabled a
 # restore brings the object back whole. Without it, all you can restore is a TOMBSTONE: an object
 # with the right name and the right SID and no group memberships at all -- and it looks restored.
 # Somebody who cannot tell those apart hands back an account that has quietly lost every
@@ -1308,7 +1308,7 @@ function Refresh-Bin {
     $ui.BinStateText.Foreground = $win.FindResource($(if ($on) { 'Success' } else { 'Warn' }))
 
     Set-Status "reading deleted objects in $target ..."
-    # ⛔ CLEARED FIRST. Leaving the previous contents on a failure showed the LAST domain's
+    # CLEARED FIRST. Leaving the previous contents on a failure showed the LAST domain's
     # deleted objects under the new one's name -- and `@($null)` is an array of ONE null, so an
     # unset grid rendered as a single row with every column blank, which read as "one deleted
     # object we cannot describe" rather than "this failed". Same trap as the machine-identity
@@ -1316,11 +1316,11 @@ function Refresh-Bin {
     $ui.BinGrid.ItemsSource = $null
     $ui.BtnBinRestore.IsEnabled = $false
     try {
-        # ⚠ DeletedOn, not Deleted. Binding a grid to a property the object does not have yields
+        # DeletedOn, not Deleted. Binding a grid to a property the object does not have yields
         # a BLANK COLUMN rather than an error, so a wrong name here reads as an empty directory.
         Reset-AdmSearchTruncated
         $rows = @(Get-AdmDeletedObject -Target $target -Limit 20000)
-        # ⛔ TRUNCATION MATTERS MORE HERE THAN IN ANY OTHER LIST. Absence from this grid is how
+        # TRUNCATION MATTERS MORE HERE THAN IN ANY OTHER LIST. Absence from this grid is how
         # somebody concludes an object is unrecoverable and stops looking for it. A short read
         # must never be allowed to say that.
         $binTruncated = [bool](Get-AdmSearchTruncated)
@@ -1351,7 +1351,7 @@ function Show-BinSelection {
     if (-not $sel) { $ui.BtnBinRestore.IsEnabled = $false; return }
     $restorable = [string](Get-AdmRawProp $sel 'Restorable')
     $parent = [string](Get-AdmRawProp $sel 'LastKnownParent')
-    # ⛔ NO LAST-KNOWN PARENT MEANS THE PARENT WAS DELETED TOO, and a restore then needs an
+    # NO LAST-KNOWN PARENT MEANS THE PARENT WAS DELETED TOO, and a restore then needs an
     # explicit destination. Disabled rather than allowed-then-failed: the restore would go
     # through the confirmation, touch the directory, and fail for a reason that was knowable
     # before the click.
@@ -1388,7 +1388,7 @@ function Refresh-Forest {
         if ($ui.ForestTabTrusts.IsChecked) {
             $rows = @(Get-AdmTrust -Target $target)
             $ui.ForestGrid.ItemsSource = @($rows)
-            # ⭐ Worth listing even where you believe there are none. Every safety argument this
+            # Worth listing even where you believe there are none. Every safety argument this
             # toolkit makes rests on these forests being untrusted, and that is one read to
             # confirm rather than an assumption to carry.
             $note = if (@($rows).Count) {
@@ -1398,20 +1398,20 @@ function Refresh-Forest {
             }
         }
         elseif ($ui.ForestTabSites.IsChecked) {
-            # ⚠ Sites only. The site rows already carry Subnets, SubnetCount and NoSubnets, which
+            # Sites only. The site rows already carry Subnets, SubnetCount and NoSubnets, which
             # is the whole finding here; subnets in their own right are Get-AdmSubnet, and that
             # is a different question -- a subnet with no siteObject belongs to NO site and so
             # appears under none of these rows at all.
             $rows = @(Get-AdmSite -Target $target)
             $ui.ForestGrid.ItemsSource = @($rows)
-            # ⚠ THE COMMON FAULT, and invisible unless you look. A client is assigned to a site by
+            # THE COMMON FAULT, and invisible unless you look. A client is assigned to a site by
             # matching its IP against subnet objects; an address matching none gets no site and
             # then picks a domain controller more or less at random, which presents as slow logons.
-            # ⛔ THREE STATES, NOT TWO. NoSubnets is $null when the subnet read was TRUNCATED --
+            # THREE STATES, NOT TWO. NoSubnets is $null when the subnet read was TRUNCATED --
             # if every subnet could not be seen, it cannot be said that a site has none. Treating
             # null as false would report the fault as absent on exactly the large estates where a
             # truncated read happens, which is backwards. Same shape as the Protection? button.
-            # ⛔ AND DO NOT READ THE GLOBAL FLAG AROUND Get-AdmSite. It makes three searches --
+            # AND DO NOT READ THE GLOBAL FLAG AROUND Get-AdmSite. It makes three searches --
             # sites, subnets, servers -- and resets between them because it needs to know WHICH
             # was cut, so the global flag afterwards describes only the last one. The rows carry
             # SubnetsTruncated and ServersTruncated, which are per-read and exact.
@@ -1440,7 +1440,7 @@ function Refresh-Forest {
             $rows = @(Get-AdmGpo -Target $target)
             $ui.ForestGrid.ItemsSource = @($rows)
             $unlinked = @($rows | Where-Object { -not (Get-AdmRawProp $_ 'LinkCount' 0) })
-            # ⛔ This is NOT resultant policy. gpresult on the machine is, and implying otherwise
+            # This is NOT resultant policy. gpresult on the machine is, and implying otherwise
             # would be the more useful-looking lie.
             $note = "$(@($rows).Count) GPO(s), $($unlinked.Count) linked nowhere. An unlinked GPO is indistinguishable from live policy in any list that does not join gPLink back, which is why estates accumulate them and nobody dares delete any. A DISABLED link still counts as a link. " +
                     "This does NOT compute resultant policy -- that is gpresult on the target machine."
@@ -1449,7 +1449,7 @@ function Refresh-Forest {
             $rows = @(Get-AdmPasswordSettingsPolicy -Target $target)
             $ui.ForestGrid.ItemsSource = @($rows)
             $unlinked = @($rows | Where-Object { Get-AdmRawProp $_ 'Unlinked' $false })
-            # ⭐ The other half of what the detail view shows. That reports the policy that applies
+            # The other half of what the detail view shows. That reports the policy that applies
             # to ONE user; this says which policies exist, in what precedence, and which target
             # nobody at all.
             $note = if (@($rows).Count) {
@@ -1472,7 +1472,7 @@ function Refresh-Forest {
 
 # --- bulk import ------------------------------------------------------------------------------------
 #
-# ⛔ THE PLAN COMES FIRST, ALWAYS. -WhatIf validates the WHOLE file and returns one row per input
+# THE PLAN COMES FIRST, ALWAYS. -WhatIf validates the WHOLE file and returns one row per input
 # row saying what would happen -- so a bad row at line 400 is found before line 1 is written, and
 # a partial import (half the accounts created, no record of where it stopped) cannot occur.
 $script:BulkPath = $null
@@ -1491,7 +1491,7 @@ function Show-BulkPlan {
     $ui.BtnBulkApply.IsEnabled = $false
     Set-Status "checking $([System.IO.Path]::GetFileName($script:BulkPath)) ..."
     try {
-        # ⚠ NOT -StopOnError. The point of the preview is to show EVERY problem at once; refusing
+        # NOT -StopOnError. The point of the preview is to show EVERY problem at once; refusing
         # the whole run on the first one gives you a plan you have to fix and re-run to see the
         # rest of. -StopOnError belongs on the apply, where a refusal is the safe outcome.
         $plan = @(Import-AdmUserCsv -Target $target -Path $script:BulkPath -Mode (Get-BulkMode) -WhatIf -Confirm:$false)
@@ -1517,7 +1517,7 @@ function Show-BulkPlan {
         $ui.BtnBulkApply.IsEnabled = [bool]$plan.Count
         Set-Status "$($plan.Count) row(s) planned from $([System.IO.Path]::GetFileName($script:BulkPath))" 'good'
     } catch {
-        # ⚠ THE STATE FAILS WITH THE TEXT. Apply is already disabled on entry to Show-BulkPlan and
+        # THE STATE FAILS WITH THE TEXT. Apply is already disabled on entry to Show-BulkPlan and
         # only re-enabled on success, so the button cannot be pressed here -- but $script:BulkPlan
         # was NOT being cleared, leaving the previous plan in a variable the apply handler reads.
         # Nothing reaches it today; it is one careless re-enable away from writing rows from a
@@ -1554,7 +1554,7 @@ function Show-ScriptPanel {
     if ($Show) { Refresh-Scripts; Update-ScriptTargetChip }
 }
 
-# ⭐ PICK FROM THE DIRECTORY INSTEAD OF TYPING A NAME.
+# PICK FROM THE DIRECTORY INSTEAD OF TYPING A NAME.
 #
 # The generated form asked for a computer or a user as free text, so using it meant already
 # knowing the name -- and it read as a second, redundant place to say what you were working on.
@@ -1601,7 +1601,7 @@ function Show-AdmObjectPicker {
     [void]$stack.Children.Add($t)
 
     $sub = New-Object Windows.Controls.TextBlock
-    # ⚠ A PICKER THAT SILENTLY OMITS WHAT YOU ARE LOOKING FOR READS AS "no such object", and the
+    # A PICKER THAT SILENTLY OMITS WHAT YOU ARE LOOKING FOR READS AS "no such object", and the
     # person then types the name by hand believing the list was complete. If the read was cut,
     # the subtitle says so instead of quietly presenting a prefix of the directory.
     $sub.Text = if ($pickTruncated) {
@@ -1653,7 +1653,7 @@ function Show-AdmObjectPicker {
     $script:PickerResult
 }
 
-# ⛔ SCRIPTS RUN ON A BACKGROUND RUNSPACE, NOT ON THE UI THREAD.
+# SCRIPTS RUN ON A BACKGROUND RUNSPACE, NOT ON THE UI THREAD.
 #
 # The first version called the script inline and merely pumped the dispatcher once beforehand so
 # the "running..." message would paint. That is fine for a lab and wrong for the estate this is
@@ -1665,7 +1665,7 @@ function Show-AdmObjectPicker {
 # So: a worker runspace, a timer that drains its output into the pane as it arrives, and a Cancel
 # button. The window stays live throughout.
 #
-# ⚠ THE WORKER NEEDS ITS OWN UNLOCK. The decrypted store lives in $script:AdmSession inside the
+# THE WORKER NEEDS ITS OWN UNLOCK. The decrypted store lives in $script:AdmSession inside the
 # module instance, and a new runspace imports a FRESH instance, which is locked. So the GUI keeps
 # the unlock passphrase in a SecureString for exactly as long as the store is unlocked, hands it
 # to each worker, and clears it the moment the store locks or the window closes. That is not a
@@ -1678,7 +1678,7 @@ function Stop-ScriptRun {
     $r = $script:Runner
     try { $r.Timer.Stop() } catch { }
 
-    # ⚠ DRAIN BEFORE DISPOSING. Whatever the script had already produced is the most useful thing
+    # DRAIN BEFORE DISPOSING. Whatever the script had already produced is the most useful thing
     # on the screen after a cancel -- a sweep stopped halfway is still a list of what it found so
     # far. Stopping the timer first and disposing straight away threw that away.
     try {
@@ -1705,7 +1705,7 @@ function Stop-ScriptRun {
     $ui.BtnScriptSaveOut.IsEnabled = [bool]$script:ScriptOutputs[(Get-SelectedScriptName)]
 }
 
-# ⭐ OUTPUT IS KEPT PER SCRIPT, NOT PER PANE. One shared buffer meant clicking down the list
+# OUTPUT IS KEPT PER SCRIPT, NOT PER PANE. One shared buffer meant clicking down the list
 # dragged the last result along with you, so the output under Find-StaleComputers might have come
 # from Get-AdPrivilegedAccess. Each script keeps its own, and selecting one shows what THAT script
 # last produced.
@@ -1958,7 +1958,7 @@ function Show-ObjectDetail {
 
     $title = if ($d.DisplayName) { $d.DisplayName } elseif ($d.Name) { $d.Name } else { $d.SamAccountName }
     $ui.DetailTitle.Text = [string]$title
-    # ⚠ ASCII ONLY IN A DISPLAYED STRING. These files are UTF-8 WITHOUT a BOM, and Windows
+    # ASCII ONLY IN A DISPLAYED STRING. These files are UTF-8 WITHOUT a BOM, and Windows
     # PowerShell 5.1 reads a BOM-less script as the system ANSI codepage -- so a middle dot in a
     # string literal reached the window as "A?". It does not matter in comments (they are never
     # rendered), which is why the box-drawing marks elsewhere in this file are harmless.
@@ -2009,13 +2009,13 @@ function Show-ObjectDetail {
         Add-DetailSection 'Group'
         Add-DetailRow 'Scope' "$($d.GroupScope) $($d.GroupKind)"
 
-        # ⭐ ENUMERATED BY SEARCH, NOT BY READING `member`. A directory returns at most ~1500
+        # ENUMERATED BY SEARCH, NOT BY READING `member`. A directory returns at most ~1500
         # values of a multi-valued attribute and NOTHING past that, so reading the attribute
         # reports a large group as empty. This also finds PRIMARY-GROUP members, who are members
         # by primaryGroupID and appear in no member list anywhere -- which is why Domain Users
         # looks empty, and how a privileged group hides an account.
         try {
-            # ⚠ 2000 was a lab number. Production groups are far larger -- Domain Users is every
+            # 2000 was a lab number. Production groups are far larger -- Domain Users is every
             # account in the domain -- and a truncated membership makes the direct/nested/primary
             # counts below wrong rather than merely short.
             $memberLimit = 100000
@@ -2033,7 +2033,7 @@ function Show-ObjectDetail {
 
                 function Show-Names {
                     param($Rows)
-                    # ⚠ A FOREIGN row has SamAccountName, DisplayName and Enabled all $null by
+                    # A FOREIGN row has SamAccountName, DisplayName and Enabled all $null by
                     # design -- another domain, no trust to bind over -- so the DN is all there is.
                     @($Rows | ForEach-Object {
                         $n = Get-AdmRawProp $_ 'SamAccountName'
@@ -2093,7 +2093,7 @@ function Show-ObjectDetail {
     if ($eff.Count -or $direct.Count) {
         Add-DetailSection 'Group membership'
         if ($eff.Count) {
-            # ⭐ The nesting-only groups are called out separately. That set is the one nobody
+            # The nesting-only groups are called out separately. That set is the one nobody
             # decided on -- somebody was added to an ordinary group that turns out to be inside a
             # privileged one, and no Members tab anywhere shows it.
             $viaNesting = @($eff | Where-Object { $direct -notcontains $_ })
@@ -2112,7 +2112,7 @@ function Show-ObjectDetail {
               })
     }
 
-    # ⚠ The @() must wrap the WHOLE pipeline. `@(a,b,c) | Where-Object` yields a SCALAR when
+    # The @() must wrap the WHOLE pipeline. `@(a,b,c) | Where-Object` yields a SCALAR when
     # exactly one value survives, and .Count on a scalar throws under Set-StrictMode 2.0 --
     # documented in docs\powershell-51-traps.md and hit again right here.
     $contact = @(@($d.Title, $d.Department, $d.Company, $d.Office, $d.Mail, $d.Telephone, $d.Mobile) |
@@ -2147,7 +2147,7 @@ function Show-ObjectDetail {
 
 # --- editing an account -------------------------------------------------------------------------
 #
-# ⭐ THE FORM IS GENERATED FROM Set-AdmUser's OWN PARAMETER BLOCK, the same way the scripts panel
+# THE FORM IS GENERATED FROM Set-AdmUser's OWN PARAMETER BLOCK, the same way the scripts panel
 # is generated from each script's. A parameter added to the cmdlet appears here with no change to
 # this window, and one that is removed stops being offered -- which is the only way a hand-written
 # form and a cmdlet stay in agreement over time.
@@ -2183,7 +2183,7 @@ function Show-EditPanel {
     $d = $script:DetailObject
     if (-not $d -or $d.ObjectClass -ne 'user') { return }
 
-    # ⛔ RE-READ BEFORE SEEDING THE FORM, rather than trusting the object the detail panel is
+    # RE-READ BEFORE SEEDING THE FORM, rather than trusting the object the detail panel is
     # holding. The whole change detection rests on "original" being what is in the directory NOW:
     # if it is stale, a field somebody else set in the meantime reads as unchanged and is left
     # alone -- or worse, the box shows the old value, gets saved back, and silently reverts their
@@ -2254,7 +2254,7 @@ function Get-EditChanges {
             if ($now -ne [bool]$orig) { $splat[$name] = $now }
         } else {
             $now = $c.Box.Text
-            # ⚠ Compared with -cne. -ne is case-INSENSITIVE in PowerShell, so changing a display
+            # Compared with -cne. -ne is case-INSENSITIVE in PowerShell, so changing a display
             # name from "jo smith" to "Jo Smith" would be seen as no change at all.
             if ($now -cne [string]$orig) { $splat[$name] = $now }
         }
@@ -2283,7 +2283,7 @@ function Get-SelectedSam {
 
 # --- maximise -----------------------------------------------------------------------------------
 #
-# ⚠ A WindowStyle=None window with AllowsTransparency does NOT respect the taskbar when maximised
+# A WindowStyle=None window with AllowsTransparency does NOT respect the taskbar when maximised
 # -- it fills the whole monitor and covers it. The fix is to cap MaxWidth/MaxHeight to the working
 # area of the screen the window is actually on before maximising, and to lift the cap again on
 # restore or the window can never be dragged larger afterwards.
@@ -2395,7 +2395,7 @@ function Set-LockMode {
     if ($creating) { $ui.NewAdminName.Focus() } else { $ui.PassBox.Focus() }
 }
 
-# ⚠ Compared by decrypting both into managed strings, briefly, inside this function. There is no
+# Compared by decrypting both into managed strings, briefly, inside this function. There is no
 # constant-time need here -- both values were just typed by the same person at the same keyboard,
 # so there is no secret to leak to an attacker who can already see the screen. What there IS is a
 # store that cannot be opened by anyone if the two differ by one character, because the passphrase
@@ -2456,7 +2456,7 @@ $ui.BtnUnlockStore.Add_Click({
 
             $info = Get-AdmStoreInfo
             if ($info.Exists) {
-                # ⛔ Replacing a store destroys every credential in it and cannot be undone. The
+                # Replacing a store destroys every credential in it and cannot be undone. The
                 # confirmation names the path, because the default location is easy to forget.
                 $ok = Show-AdmPrompt -Title 'Replace the existing store?' -OkText 'Replace' `
                     -Message ("A store already exists at $($info.Path). Creating a new one DESTROYS every " +
@@ -2562,7 +2562,7 @@ $ui.BtnLogClearAll.Add_Click({
 
 # --- OU and object lifecycle, from the tree that shows them ----------------------------------------
 #
-# ⛔ EVERY DESTRUCTIVE ACTION HERE NAMES WHAT IS LOST, NOT WHAT IS DONE. Deleting an OU takes its
+# EVERY DESTRUCTIVE ACTION HERE NAMES WHAT IS LOST, NOT WHAT IS DONE. Deleting an OU takes its
 # whole subtree with it and the directory asks nothing first; a rename is not an account rename; a
 # move changes which Group Policy applies. Each of those is a surprise the confirmation exists to
 # remove.
@@ -2575,7 +2575,7 @@ function Update-TreeButtons {
     $ou = Get-TreeSelectedOu
     $isOu = $ou -and ([string](Get-AdmRawProp $ou 'ObjectClass' 'organizationalUnit') -eq 'organizationalUnit')
 
-    # ⛔ PROTECTION IS FETCHED LAZILY, FOR THE SELECTED OU ONLY. Get-AdmOrganizationalUnit returns
+    # PROTECTION IS FETCHED LAZILY, FOR THE SELECTED OU ONLY. Get-AdmOrganizationalUnit returns
     # Protected = $null unless -IncludeProtection, which costs one extra BIND PER OU -- unacceptable
     # on a domain with hundreds when building the tree. But a null read as $false is worse than
     # slow: the button offers "Protect" on an OU that is already protected, and a delete goes
@@ -2583,7 +2583,7 @@ function Update-TreeButtons {
     # problem and is not one. So it is read once, on selection, and cached on the node.
     if ($isOu -and $null -eq (Get-AdmRawProp $ou 'Protected')) {
         try {
-            # ⚠ QUERIED BY NAME AND FILTERED BY DN, not queried by DN. Get-AdmOrganizationalUnit
+            # QUERIED BY NAME AND FILTERED BY DN, not queried by DN. Get-AdmOrganizationalUnit
             # -Identity does NOT accept a distinguished name -- measured on a lab domain controller, a DN returns
             # ZERO rows while the short name returns the OU. Passing the DN therefore left
             # Protected null forever and the button stuck on "Protection?". Name alone is
@@ -2659,9 +2659,9 @@ $ui.BtnOuDelete.Add_Click({
     $target = $ui.TargetBox.Text.Trim()
     $dn = [string]$ou.DistinguishedName
 
-    # ⭐ COUNT THE CHILDREN FIRST AND PUT THE NUMBER IN THE PROMPT. "Delete this OU?" does not
+    # COUNT THE CHILDREN FIRST AND PUT THE NUMBER IN THE PROMPT. "Delete this OU?" does not
     # convey that everything inside it goes too, and the directory will not ask.
-    # ⛔ THIS NUMBER IS WHAT SOMEONE DECIDES ON, so a truncated read here understates how much a
+    # THIS NUMBER IS WHAT SOMEONE DECIDES ON, so a truncated read here understates how much a
     # delete destroys -- the worst direction for it to be wrong in. The limit is far above any
     # plausible OU, and a hit on it is reported as "at least N" rather than as N.
     $kidLimit = 100000
@@ -2748,7 +2748,7 @@ $ui.BtnBulkApply.Add_Click({
     $updates = @($plan | Where-Object { (Get-AdmRawProp $_ 'Action') -eq 'update' })
     $bad     = @($plan | Where-Object { [string](Get-AdmRawProp $_ 'Status') -in @('skipped', 'failed') })
 
-    # ⛔ A ROLLBACK MANIFEST IS WRITTEN BEFORE ANYTHING IS CREATED, and where it went is in the
+    # A ROLLBACK MANIFEST IS WRITTEN BEFORE ANYTHING IS CREATED, and where it went is in the
     # confirmation. Bulk create is the one operation here whose mistake is 400 objects rather than
     # one, and "we can undo it" has to be true before the click, not discovered afterwards.
     $roll = [System.IO.Path]::ChangeExtension($script:BulkPath, $null) +
@@ -2775,7 +2775,7 @@ $ui.BtnBulkApply.Add_Click({
         $failed = @($res | Where-Object { (Get-AdmRawProp $_ 'Status') -eq 'failed' })
         $okRows = @($res | Where-Object { (Get-AdmRawProp $_ 'Status') -eq 'ok' })
 
-        # ⚠ Per-row outcomes, never a batch-level "done". A partial run reported as success is how
+        # Per-row outcomes, never a batch-level "done". A partial run reported as success is how
         # somebody discovers three months later that 40 of 400 accounts were never created.
         $ui.BulkNotes.Text = "$($okRows.Count) applied, $($failed.Count) failed. Rollback manifest: $roll" +
             $(if ($failed.Count) { "  FAILED: $((@($failed | ForEach-Object { "row $($_.Row) -- $($_.Reason)" }) | Select-Object -First 4) -join '; ')" } else { '' })
@@ -3131,12 +3131,12 @@ $ui.BtnEditSave.Add_Click({
 
 # --- recovery secrets -----------------------------------------------------------------------------
 #
-# ⛔ NOT FETCHED WHEN THE DETAIL VIEW OPENS. Retrieving a machine's local administrator password is
+# NOT FETCHED WHEN THE DETAIL VIEW OPENS. Retrieving a machine's local administrator password is
 # a credential disclosure, and browsing a list of computers must not perform one per row. It takes a
 # deliberate click, the status is shown before anything secret is, and the secret itself goes to the
 # clipboard rather than onto a pane that stays on screen behind whatever is opened next.
 #
-# ⚠ AND "NO PASSWORD" IS NOT THE SAME AS "YOU MAY NOT SEE IT". Active Directory hides an attribute
+# AND "NO PASSWORD" IS NOT THE SAME AS "YOU MAY NOT SEE IT". Active Directory hides an attribute
 # you lack rights to read in exactly the same way it hides one that was never set, so the naive
 # reading tells someone their machine has no LAPS password when it has one they cannot see -- and
 # they go and re-deploy LAPS over a working password. The status distinguishes them; it is shown
@@ -3147,7 +3147,7 @@ $ui.BtnDetailMembers.Add_Click({
     $target = $ui.TargetBox.Text.Trim()
     $group = [string]$d.SamAccountName
 
-    # ⭐ ADDING IS A PICK, NOT A TYPE. The member is an object in the same forest the target already
+    # ADDING IS A PICK, NOT A TYPE. The member is an object in the same forest the target already
     # names, so the picker lists them rather than asking somebody to remember a sAMAccountName.
     $kind = Show-AdmPrompt -Title "Members of $group" -OkText 'Add a member' `
         -Message ("$group currently has $(Get-AdmRawProp $d 'MemberCount' '?') member(s).`n`n" +
@@ -3170,7 +3170,7 @@ $ui.BtnDetailMembers.Add_Click({
     if ($failed.Count) {
         Set-Status "added $added, FAILED $($failed.Count): $($failed[0])" 'error'
     } else {
-        # ⚠ Named, not counted. "Added 3 members" does not let anyone check you added the right ones.
+        # Named, not counted. "Added 3 members" does not let anyone check you added the right ones.
         Set-Status "added to $group`: $((@($picked) | ForEach-Object { [string]$_ }) -join ', ')" 'good'
     }
     Show-ObjectDetail $group     # re-read, so the membership shown is the new truth
@@ -3211,14 +3211,14 @@ $ui.BtnDetailSecrets.Add_Click({
     try {
         $keys = @(Get-AdmBitLockerRecoveryKey -Target $target -Identity $name)
         if ($keys.Count) {
-            # ⚠ ALL of them, newest first: a machine that has been re-encrypted or has more than one
+            # ALL of them, newest first: a machine that has been re-encrypted or has more than one
             # volume has several, and the KEY IDENTIFIER is what matches the one on screen at the
             # recovery prompt -- not the date.
             [void]$lines.Add("BitLocker: $($keys.Count) recovery key(s)")
             foreach ($k in $keys) {
                 [void]$lines.Add("      id $(Get-AdmRawProp $k 'KeyId')   escrowed $(Get-AdmRawProp $k 'WhenCreated')")
             }
-            # ⛔ THE CAVEAT HAS TO REACH THIS PANE OR IT MIGHT AS WELL NOT EXIST. The rows carry an
+            # THE CAVEAT HAS TO REACH THIS PANE OR IT MIGHT AS WELL NOT EXIST. The rows carry an
             # Explanation when the read was truncated, and this pane was rendering only KeyId and
             # the date -- so the one thing that explains why none of these keys work would have
             # been dropped on the floor. The sort above is client-side: it orders what came BACK,
@@ -3231,7 +3231,7 @@ $ui.BtnDetailSecrets.Add_Click({
         }
     } catch { [void]$lines.Add("BitLocker: could not be read -- $($_.Exception.Message)") }
 
-    # ⭐ WHOSE CREDENTIAL, AND WHICH MACHINE, ON THE REVEAL ITSELF. The mistake worth preventing is
+    # WHOSE CREDENTIAL, AND WHICH MACHINE, ON THE REVEAL ITSELF. The mistake worth preventing is
     # retrieving the right password for the WRONG machine, and a confirmation dialogue does not
     # help with that -- it trains people to click through. Naming both at the moment the secret
     # appears does.
@@ -3241,7 +3241,7 @@ $ui.BtnDetailSecrets.Add_Click({
     if ($who) { [void]$lines.Insert(1, "read as $who") }
     [void]$lines.Insert(2, '')
 
-    # ⚠ Said out loud rather than implied. The lab has no LAPS deployed and no BitLocker keys
+    # Said out loud rather than implied. The lab has no LAPS deployed and no BitLocker keys
     # escrowed, so only the not-deployed and no-keys branches have ever run against a real
     # directory. A status this window has never seen produced should not look battle-tested.
     [void]$lines.Add('')
@@ -3401,7 +3401,7 @@ $win.Add_Loaded({
     }
 })
 
-# ⛔ THE LAST LINE OF DEFENCE, AND THE REASON IT EXISTS.
+# THE LAST LINE OF DEFENCE, AND THE REASON IT EXISTS.
 #
 # This file runs under $ErrorActionPreference = 'Stop', so ANY terminating error inside a WPF
 # event handler propagates to the dispatcher and closes the window. There is no message, no log

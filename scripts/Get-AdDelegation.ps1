@@ -20,7 +20,7 @@
                DS-Replication-Get-Changes-All on the DOMAIN HEAD can ask a domain controller to
                hand over every password hash in the domain, over a normal replication call, from
                anywhere. It is not an exploit; it is the API working as designed.
-               ⭐ BOTH rights are required, and that single rule does most of the work: measured
+               BOTH rights are required, and that single rule does most of the work: measured
                on a clean Server 2025 domain, `Domain Controllers` holds only -All and
                `Enterprise Domain Controllers` holds only -Get, so neither is DCSync-capable and
                neither needs an exception. See .NOTES.
@@ -30,7 +30,7 @@
                WriteDacl is the quiet one: it is not control, it is the right to GRANT yourself
                control, and it leaves the object looking untouched until it is used.
 
-  Privileged   Non-inherited ACEs on Tier 0 groups and accounts. ⚠ On an AdminSDHolder-protected
+  Privileged   Non-inherited ACEs on Tier 0 groups and accounts. On an AdminSDHolder-protected
                object EVERY ACE is non-inherited by design -- measured, 23 of 23 on Domain Admins
                -- so "non-inherited" alone is noise. What is reported is a non-inherited grant of
                a DANGEROUS right to a principal the domain did not ship with.
@@ -45,16 +45,16 @@
 
   ShadowCred   Write access to msDS-KeyCredentialLink lets the holder add a certificate to an
                account and then authenticate AS it, with no password and no password change.
-               ⚠ It can be granted three different ways -- the attribute GUID, the
+               It can be granted three different ways -- the attribute GUID, the
                Private-Information PROPERTY SET that contains it, or write-all-properties -- and
                all three are checked. The default grant of it to SELF is not a finding.
 
-  ⚠ WHAT IT DOES NOT DO. It does not read GPO permissions, SYSVOL filesystem ACLs, the
+  WHAT IT DOES NOT DO. It does not read GPO permissions, SYSVOL filesystem ACLs, the
   Configuration or Schema naming contexts, or the ACLs of individual user and computer objects
   outside Tier 0. It does not read the SACL (auditing). A clean report here is not a clean bill
   of health, and it does not replace Get-AdPrivilegedAccess -- run both.
 
-  ⚠ An object whose DACL cannot be READ is reported as UNCHECKED, never as clean. A missing
+  An object whose DACL cannot be READ is reported as UNCHECKED, never as clean. A missing
   nTSecurityDescriptor looks exactly like an object with no dangerous ACEs, and that is the one
   way this script could lie.
 
@@ -78,7 +78,7 @@
     - The DCSync rule was run against the real domain-head DACL. With correct mask arithmetic it
       names exactly SYSTEM, BUILTIN\Administrators, Domain Admins and Enterprise Admins -- all of
       which reach it through an "all extended rights" ACE.
-      ⛔ With the NAIVE mask test (`-band GenericAll -ne 0`) the same DACL produced SIXTEEN
+      With the NAIVE mask test (`-band GenericAll -ne 0`) the same DACL produced SIXTEEN
       "DCSync-capable" principals including Everyone, Authenticated Users and CREATOR OWNER. That
       test is wrong because GenericAll is a COMPOSITE mask (0xF01FF) and plain ReadProperty
       (0x10) shares bits with it. See Test-Right below; it is pinned in Delegation.Tests.ps1.
@@ -167,7 +167,7 @@ $RIGHT_WRITE_PROPERTY = [int]$R::WriteProperty     # 0x20
 $RIGHT_EXTENDED       = [int]$R::ExtendedRight     # 0x100
 $RIGHT_SELF           = [int]$R::Self              # 0x8
 
-# ⛔ THE MASK TEST. `($mask -band $want) -ne 0` is WRONG for any composite right and it fails
+# THE MASK TEST. `($mask -band $want) -ne 0` is WRONG for any composite right and it fails
 # CATASTROPHICALLY QUIETLY: GenericAll is 0xF01FF, so a harmless ReadProperty (0x10) ACE satisfies
 # it. Measured on a lab domain controller -- the naive form reported Everyone, Authenticated Users and CREATOR OWNER
 # as able to DCSync the domain, from a DACL where none of them can. A report that cries wolf about
@@ -186,7 +186,7 @@ try { $ctx = Get-AdmTargetContextPublic -Target $Target -Tier $Tier } catch {
 }
 $domainDn = ConvertTo-AdmDistinguishedName -DnsDomain $ctx.Domain.DnsDomain
 
-# ⭐ THE MODULE'S OWN SEARCH CANNOT BE USED FOR THIS.
+# THE MODULE'S OWN SEARCH CANNOT BE USED FOR THIS.
 #
 # Invoke-AdmAdsiSearch does not set DirectorySearcher.SecurityMasks, so the LDAP_SERVER_SD_FLAGS
 # control is never sent and the server returns whichever parts of the descriptor it feels the
@@ -198,7 +198,7 @@ $domainDn = ConvertTo-AdmDistinguishedName -DnsDomain $ctx.Domain.DnsDomain
 # ordinary read credential and one that depends on being an administrator. So the searcher is
 # built here rather than in the module -- the module is not modified by this script.
 #
-# ⚠ THIS IS NOT Set-AdmDaclMask, AND IT MUST NOT BE. That helper pins
+# THIS IS NOT Set-AdmDaclMask, AND IT MUST NOT BE. That helper pins
 # DirectoryEntry.Options.SecurityMasks to Dacl ONLY, which is right for the protected-from-deletion
 # check it was written for and wrong here for two reasons: it governs the ENTRY path
 # (entry.ObjectSecurity), not the SEARCHER path used below, and dropping Owner would make the
@@ -220,7 +220,7 @@ function Get-AdDelegationObject {
         $searcher = New-Object System.DirectoryServices.DirectorySearcher($root)
         try {
             $searcher.Filter = $Filter
-            # ⛔ ONE ROW MORE THAN WE RETURN, so the extra row IS the truncation signal. This
+            # ONE ROW MORE THAN WE RETURN, so the extra row IS the truncation signal. This
             # matters more in an AUDIT than anywhere else: a truncated sweep does not report a
             # short list, it reports NOTHING WRONG. "No dangerous delegation found" computed from
             # 5000 of 9000 OUs is a clean bill of health for a domain that was never fully read.
@@ -291,7 +291,7 @@ $WellKnown = @{
     'S-1-5-32-554' = 'BUILTIN\Pre-Windows 2000 Compatible Access'
 }
 
-# ⛔ "BUILT-IN" MEANS "ACTIVE DIRECTORY SHIPPED IT", NOT "IT IS SAFE".
+# "BUILT-IN" MEANS "ACTIVE DIRECTORY SHIPPED IT", NOT "IT IS SAFE".
 # Everyone, Authenticated Users, Domain Users and Domain Computers are all built-in and all
 # catastrophic to hand a takeover right to. They are ALWAYS reported, and reported harder, which
 # is why this list exists separately from Test-AdDelegationBuiltIn rather than as an entry in it.
@@ -305,7 +305,7 @@ function Test-AdDelegationBroadPrincipal {
     $false
 }
 
-# ⭐ THE RID RULE. Every principal Active Directory creates for itself gets a RID below 1000; the
+# THE RID RULE. Every principal Active Directory creates for itself gets a RID below 1000; the
 # RID pool for anything a human or a product creates starts at 1000. So "domain SID + RID < 1000"
 # is an exact test for "the domain came with this", with no name matching and no localisation
 # problem -- the same reason the privilege audit keys groups by RID.
@@ -330,14 +330,14 @@ function Resolve-AdDelegationSid {
     if ($sidNames.ContainsKey($Sid)) { return $sidNames[$Sid] }
     $name = $null
     try {
-        # ⚠ objectSid, and DELIBERATELY no objectClass constraint. A name-based lookup would need
+        # objectSid, and DELIBERATELY no objectClass constraint. A name-based lookup would need
         # one -- (name=DC01) in the domain NC also matches the AD-integrated DNS node of the same
         # name -- but objectSid is unique by construction, and narrowing to user/group/computer
         # here would drop the ForeignSecurityPrincipal objects, which are exactly the holders this
         # script most needs to name.
         $o = @(Get-AdDelegationObject -Filter "(objectSid=$Sid)" -Properties @('samaccountname', 'name', 'distinguishedname') -SearchBase $domainDn -SizeLimit 2)[0]
         if ($o) {
-            # ⚠ Get-AdmRawProp, not `$o.samaccountname`. A ForeignSecurityPrincipal has NO
+            # Get-AdmRawProp, not `$o.samaccountname`. A ForeignSecurityPrincipal has NO
             # samAccountName -- measured: (objectSid=S-1-5-11) returns the FSP under
             # CN=ForeignSecurityPrincipals with only a name -- and StrictMode makes reading a
             # missing property a terminating error that takes the whole scan with it.
@@ -347,13 +347,13 @@ function Resolve-AdDelegationSid {
     } catch { }
     if (-not $name -and $WellKnown.ContainsKey($Sid)) { $name = $WellKnown[$Sid] }
     if (-not $name -and $Sid -like 'S-1-5-32-*') {
-        # ⚠ .NET translation ONLY for the well-known ranges. Calling Translate() on an arbitrary
+        # .NET translation ONLY for the well-known ranges. Calling Translate() on an arbitrary
         # S-1-5-21 SID from an untrusted forest goes out on the network and blocks; the well-known
         # ranges are answered locally with no traffic at all.
         try { $name = (New-Object System.Security.Principal.SecurityIdentifier($Sid)).Translate([System.Security.Principal.NTAccount]).Value } catch { }
     }
     if (-not $name) {
-        # ⛔ NOT dropped. A SID that resolves nowhere is either a principal from another domain
+        # NOT dropped. A SID that resolves nowhere is either a principal from another domain
         # holding rights here, or the tombstone of a deleted account -- and the first of those is
         # a finding in its own right. Silently omitting it would report the object as clean.
         $name = if ($domainSid -and $Sid -like "$domainSid-*") { "$Sid (ORPHANED -- deleted account in this domain)" }
@@ -365,7 +365,7 @@ function Resolve-AdDelegationSid {
 
 # --- reading one object's DACL -----------------------------------------------------------------
 
-# ⚠ CACHED, and the failures are cached too. The domain head and each Tier 0 object are wanted by
+# CACHED, and the failures are cached too. The domain head and each Tier 0 object are wanted by
 # four different sections, and without this each one re-binds, re-reads and -- when the object is
 # unreadable -- records the SAME object as unchecked four times, inflating the count that decides
 # exit 30 into something an operator cannot reconcile with the list.
@@ -402,7 +402,7 @@ function Get-AdDelegationDacl {
     }
     $raw = Get-AdmRawProp $obj 'ntsecuritydescriptor'
     if (-not $raw) {
-        # ⛔ THE ONE WAY THIS SCRIPT COULD LIE. An unreadable DACL is ABSENT, not empty, and an
+        # THE ONE WAY THIS SCRIPT COULD LIE. An unreadable DACL is ABSENT, not empty, and an
         # absent DACL is indistinguishable from an object with nothing dangerous on it. Whoever
         # ran this needs to know the answer for this object is "we do not know".
         Note-Unchecked "the ACL of $Label" 'nTSecurityDescriptor was not returned -- the credential has no READ_CONTROL on the object, so its permissions are UNKNOWN, not clean'
@@ -431,7 +431,7 @@ function Get-AdDelegationDacl {
 # Which dangerous rights does one ACE carry? Named, so the finding text can say what was granted
 # rather than printing a hex mask at an operator.
 #
-# ⚠ Deliberately a sequence of tests, NOT a mask -> name lookup table. An `[ordered]@{ 0x20 = ... }`
+# Deliberately a sequence of tests, NOT a mask -> name lookup table. An `[ordered]@{ 0x20 = ... }`
 # indexed by an integer does a POSITIONAL lookup rather than a key lookup, so a high bit like
 # WriteDacl (0x40000) runs off the end and returns $null with no error at all. A right that is
 # silently never decoded is a finding that is silently never reported.
@@ -492,7 +492,7 @@ if (Use-Section 'DCSync') {
         $capable = 0
         foreach ($sid in $repl.Keys) {
             $r = $repl[$sid]
-            # ⭐ BOTH, OR IT IS NOT DCSYNC. Measured on a clean domain: Domain Controllers holds
+            # BOTH, OR IT IS NOT DCSYNC. Measured on a clean domain: Domain Controllers holds
             # -All alone and Enterprise Domain Controllers holds -Get alone. Reporting either as a
             # DCSync holder would be wrong on every domain in existence.
             if (-not ($r.Get -and $r.All)) { continue }
@@ -562,7 +562,7 @@ function Test-AdDelegationTier0Container {
     # The Domain Controllers OU is Tier 0 by content: write access there is write access to the
     # computer accounts of the domain controllers themselves.
     if ($Dn -match '(?i)^OU=Domain Controllers,') { return $true }
-    # ⚠ EndsWith, not -like. A DN is user-supplied text and an OU named "Team [A]" turns a -like
+    # EndsWith, not -like. A DN is user-supplied text and an OU named "Team [A]" turns a -like
     # pattern into a character class that matches nothing -- silently downgrading a Tier 0
     # container to an ordinary one.
     foreach ($t in $tier0Dns.Keys) {
@@ -581,7 +581,7 @@ if (Use-Section 'Containers') {
             $dn = [string](Get-AdmRawProp $ou 'distinguishedname')
             if ($dn) { [void]$targets.Add([pscustomobject]@{ Dn = $dn; Label = "the OU $dn"; Tier0 = (Test-AdDelegationTier0Container $dn) }) }
         }
-        # ⛔ THE ONE PLACE THIS AUDIT CAN LIE BY OMISSION. Every OU past the limit is simply never
+        # THE ONE PLACE THIS AUDIT CAN LIE BY OMISSION. Every OU past the limit is simply never
         # examined, and an OU that is never examined contributes no findings -- so a truncated
         # sweep does not look short, it looks CLEAN. Recorded as unchecked coverage, which is what
         # the report already has a section for, rather than left to the reader to infer.
@@ -612,7 +612,7 @@ if (Use-Section 'Containers') {
 
             $sid = "$($ace.IdentityReference)"
             $broad = Test-AdDelegationBroadPrincipal $sid
-            # ⚠ Built-in AND not broad is the only case that is quiet. Everything else is reported.
+            # Built-in AND not broad is the only case that is quiet. Everything else is reported.
             if ((Test-AdDelegationBuiltIn $sid) -and -not $broad) { continue }
 
             $name = Resolve-AdDelegationSid $sid
@@ -646,7 +646,7 @@ if (Use-Section 'Privileged') {
 
         foreach ($ace in $acl.Rules) {
             if (-not (Test-AdDelegationReportableAce $ace)) { continue }
-            # ⛔ "NON-INHERITED" IS NOT A FINDING ON ITS OWN. Measured on a lab domain controller: all 23 ACEs on
+            # "NON-INHERITED" IS NOT A FINDING ON ITS OWN. Measured on a lab domain controller: all 23 ACEs on
             # Domain Admins, Enterprise Admins, Schema Admins and BUILTIN\Administrators are
             # non-inherited, because AdminSDHolder disables inheritance on every protected object.
             # Reporting non-inheritance by itself would emit two hundred lines of noise on a
@@ -731,7 +731,7 @@ if (Use-Section 'AdminSDHolder') {
 # --- 6. shadow credentials: write access to msDS-KeyCredentialLink ------------------------------
 
 if (Use-Section 'ShadowCred') {
-    # ⚠ THREE ROUTES TO THE SAME POWER, and a check that looks for only the attribute GUID misses
+    # THREE ROUTES TO THE SAME POWER, and a check that looks for only the attribute GUID misses
     # two of them. Measured on a lab domain controller: the DEFAULT ACE granting this is on the Private-Information
     # PROPERTY SET (91e647de-...), not on the attribute -- so a scanner that matches the attribute
     # GUID alone finds nothing on any domain, healthy or not, and reports a clean result.

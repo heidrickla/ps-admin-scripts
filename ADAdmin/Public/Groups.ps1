@@ -4,7 +4,7 @@
 # one -- "which groups does this principal end up in" -- with LDAP_MATCHING_RULE_IN_CHAIN against
 # `member`. This file answers the FORWARD one: "who is in this group", including through nesting.
 #
-# ⭐ WHY THIS IS NOT JUST READING THE `member` ATTRIBUTE. Three separate things go wrong that way,
+# WHY THIS IS NOT JUST READING THE `member` ATTRIBUTE. Three separate things go wrong that way,
 # and all three are silent:
 #
 #   1. RANGE RETRIEVAL. A directory returns at most ~1500 values of a multi-valued attribute per
@@ -53,14 +53,14 @@ function ConvertTo-AdmGroupType {
 # property under the name `member;range=0-1499` instead. Ask again for `member;range=1500-*` and
 # so on until the returned name ends in `-*`, which marks the final window.
 #
-# ⚠ THE PROPERTY NAME COMES BACK LOWERCASED and with the range suffix attached, so a lookup by
+# THE PROPERTY NAME COMES BACK LOWERCASED and with the range suffix attached, so a lookup by
 # the plain attribute name finds nothing. Match on the prefix, not on equality.
 function Get-AdmRangedAttribute {
     <#
     .SYNOPSIS
       Read every value of a multi-valued attribute, walking the directory's range windows.
     .DESCRIPTION
-      ⛔ A PLAIN READ RETURNS NOTHING PAST ~1500 VALUES -- not a truncated list. The directory
+      A PLAIN READ RETURNS NOTHING PAST ~1500 VALUES -- not a truncated list. The directory
       renames the property to `member;range=0-1499`, so a caller asking for `member` gets no
       attribute at all and a 3000-member group reads as EMPTY. A "truncated if count >= 1500"
       check can never fire, because above the boundary the count is zero.
@@ -113,7 +113,7 @@ function Get-AdmRangedAttribute {
             } finally { $searcher.Dispose() }
         }
     } finally { Close-AdmDirectoryEntry $root }
-    # ⛔ EMIT THE COLLECTION, do not `,`-wrap it. The unary comma is the idiom for stopping
+    # EMIT THE COLLECTION, do not `,`-wrap it. The unary comma is the idiom for stopping
     # PowerShell unrolling a returned array -- but every caller here writes `@(Get-Adm...)`, and
     # against a `,`-wrapped return that yields ONE element which is itself an array: an empty
     # result counts as 1, and a real result fails `-contains` because the element is an array
@@ -143,12 +143,12 @@ function Get-AdmGroupMember {
       -Recursive walks nested groups SERVER-SIDE with LDAP_MATCHING_RULE_IN_CHAIN, so a cycle in
       the nesting cannot hang the client and the whole chain costs one query.
 
-      ⭐ PRIMARY GROUP MEMBERS ARE INCLUDED, and they are the ones people miss. An account whose
+      PRIMARY GROUP MEMBERS ARE INCLUDED, and they are the ones people miss. An account whose
       primaryGroupID is this group's RID is a member and appears in no `member` list anywhere.
       That is exactly how a privileged group hides a member, and it is why "Domain Users" appears
       to have none at all.
 
-      ⚠ MEMBERS FROM ANOTHER DOMAIN are reported from the group's own attribute and marked
+      MEMBERS FROM ANOTHER DOMAIN are reported from the group's own attribute and marked
       Foreign, because a search bounded by this domain cannot resolve them. Their DN is given; no
       attempt is made to bind to the other domain, since in this estate there is usually no trust
       to bind over.
@@ -361,7 +361,7 @@ function Remove-AdmGroup {
     .SYNOPSIS
     Delete a group. Writes -- honours -WhatIf.
     .DESCRIPTION
-      ⛔ REFUSES A BUILT-IN OR WELL-KNOWN GROUP, with no override. Any group whose RID is below
+      REFUSES A BUILT-IN OR WELL-KNOWN GROUP, with no override. Any group whose RID is below
       1000 is created by the directory itself -- Domain Admins (512), Domain Users (513), the
       BUILTIN groups, and the rest. Deleting one is not recoverable by recreating it: the new
       group gets a NEW SID, so every ACL, GPO reference and local-group nesting that named the old
