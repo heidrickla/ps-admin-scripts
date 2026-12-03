@@ -4,11 +4,43 @@ A portable PowerShell toolkit for administering several Active Directory forests
 
 Every action needs the credential of the right domain, and using the wrong one either fails or succeeds against a domain you did not mean to touch. You give ADAdmin a hostname, FQDN, UPN or NetBIOS name, and it works out which registered forest that is and uses that forest's stored credential.
 
+## Quickstart
+
+Get the toolkit (nothing is installed; it runs from the folder):
+
 ```powershell
-adm domain resolve -Target ws1.child.corp.example.com     # -> child (DnsSuffix)
-adm user list -Target ws1.child.corp.example.com -Json    # routed to the child forest
-adm gui                                                    # dark WPF window
+git clone https://github.com/heidrickla/ps-admin-scripts; cd ps-admin-scripts; Set-Alias adm "$PWD\adm.ps1"
 ```
+
+Try it against the built-in mock directory, with a throwaway store:
+
+```powershell
+$env:ADADMIN_PROVIDER = 'mock'
+$env:ADADMIN_STORE = "$env:TEMP\adadmin-demo.json"
+adm store init -Name demo
+adm domain add -Name corp  -Dns corp.example.com       -Netbios CORP  -Dc dc01.corp.example.com
+adm domain add -Name child -Dns child.corp.example.com -Netbios CHILD -Dc dc01.child.corp.example.com
+adm domain set-cred -Name corp -Tier read -User 'CORP\svc' -Default    # prompts for a password; the mock accepts any
+adm domain resolve -Target ws1.child.corp.example.com
+adm user list -Target corp.example.com
+```
+
+Expected result, columns abridged: the hostname resolves to the child forest by its DNS suffix, and the user list comes from the fixture in `ADAdmin/Fixtures/`.
+
+```text
+Target                     Normalized                 Domain DnsDomain              NetbiosName MatchedOn
+------                     ----------                 ------ ---------              ----------- ---------
+ws1.child.corp.example.com ws1.child.corp.example.com child  child.corp.example.com CHILD       DnsSuffix
+
+Domain SamAccountName DisplayName    UserPrincipalName           Enabled LockedOut
+------ -------------- -----------    -----------------           ------- ---------
+corp   jsmith         Jordan Smith   jsmith@corp.example.com        True     False
+corp   aokafor        Ada Okafor     aokafor@corp.example.com       True      True
+corp   rlemieux       Rene Lemieux   rlemieux@corp.example.com     False     False
+corp   svc-backup     Backup Service svc-backup@corp.example.com    True     False
+```
+
+`adm gui` opens the dark WPF window over the same store.
 
 ## Components
 
@@ -26,7 +58,7 @@ adm gui                                                    # dark WPF window
 - Network access to a domain controller of each forest you manage. RSAT is used when present and is not required.
 - Some scripts that change a machine (`Set-UacGoldenPolicy.ps1`, `Set-ComputerDomainMembership.ps1`, `RemoveVeeamAgent.ps1`) need an elevated session.
 
-## Getting started
+## Getting started with a real directory
 
 ```powershell
 adm store init -Name <you>
@@ -37,7 +69,15 @@ adm gui
 
 Register a domain controller by its FQDN. A TLS certificate names a host, so LDAPS to a bare IP address cannot validate; see [docs/active-directory-traps.md](docs/active-directory-traps.md).
 
-To try it with no directory at all, set `$env:ADADMIN_PROVIDER = 'mock'`. This uses the fixture in `ADAdmin/Fixtures/`, labelled as a fixture wherever it appears.
+The mock provider (`$env:ADADMIN_PROVIDER = 'mock'`) uses the fixture in `ADAdmin/Fixtures/`, labelled as a fixture wherever it appears.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `adm : The term 'adm' is not recognized` | `adm` is the toolkit's `adm.ps1`, not an installed command | `Set-Alias adm <toolkit folder>\adm.ps1`, or call `.\adm.ps1` directly |
+| `adm.ps1 cannot be loaded because running scripts is disabled on this system` | The execution policy blocks unsigned scripts | Scope a bypass to the run: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\adm.ps1 store status` |
+| `adm.ps1 is not digitally signed` after a download or from a share | Mark of the Web on the files | `Get-ChildItem <toolkit folder> -Recurse -File \| Unblock-File` once; see [docs/deployment-usb-and-smb.md](docs/deployment-usb-and-smb.md) |
 
 ## Credential store
 
@@ -111,7 +151,7 @@ adm subnet list -Target corp.example.com -Orphaned
 adm gpo list   -Target corp.example.com -Unlinked
 ```
 
-Trusts show direction, transitivity and SID filtering. Sites with no subnets and subnets mapped to no site are flagged. Unlinked GPOs are found by joining `gPLink` back to the policies, and a disabled link is reported separately. This does not compute resultant policy, which is `gpresult` on the target machine.
+Trusts show direction, transitivity and SID filtering. Sites with no subnets and subnets mapped to no site are flagged. Unlinked GPOs are found by joining `gPLink` back to the policies, and a disabled link is reported separately. Resultant policy for one machine is `gpresult` on that machine.
 
 ## Scripts
 
@@ -168,7 +208,7 @@ adm log list      # recent failures in plain English
 tests\Invoke-AdmTests.ps1 -On both
 ```
 
-The suites are plain scripts, so they run on a machine with nothing installed. They are offline and use the mock provider. Run them under Windows PowerShell 5.1 as well as PowerShell 7; `-On both` skips 7 when `pwsh` is not on the path.
+The suites are plain scripts, so they run on a Windows machine with nothing installed. They are offline and use the mock provider. Run them under Windows PowerShell 5.1 as well as PowerShell 7; `-On both` skips 7 when `pwsh` is not on the path.
 
 `tests\live\` holds checks that need a real directory and are run by hand. `Invoke-AdmLiveTests.ps1` is read-only and can be pointed at any forest. `Verify-AdmWritePaths.ps1` creates and removes a throwaway OU, so point it only at a forest you own. It is excluded from the release package.
 
@@ -189,7 +229,11 @@ This produces `ADAdmin-<commit>.zip` with a generated `VERSION.txt`. The package
 - [docs/error-catalog.md](docs/error-catalog.md): every recognized failure, generated from the code
 - [docs/powershell-51-traps.md](docs/powershell-51-traps.md): failures that differ between PowerShell 5.1 and 7, by symptom
 - [docs/gui-conventions.md](docs/gui-conventions.md): interface rules for the window, the CLI and cmdlet output shapes
-- [docs/development-notes.md](docs/development-notes.md): layout, tests, environment variables and design rules
+- [docs/development.md](docs/development.md): contributing, layout, tests, environment variables and design rules
+
+## Contributing
+
+See [docs/development.md](docs/development.md) for the checks a change passes and the conventions it follows.
 
 ## License
 

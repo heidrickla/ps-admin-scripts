@@ -80,7 +80,7 @@ function ConvertTo-AdmSecureString {
 }
 
 # UTF-8 with NO BOM. A BOM in a stored secret authenticates as a wrong password and every
-# symptom points at the wrong layer -- see docs/development-notes.md. Same reasoning for the JSON
+# symptom points at the wrong layer -- see docs/development.md. Same reasoning for the JSON
 # envelope: a BOM there breaks strict parsers on the far side.
 function Get-AdmUtf8Encoding {
     New-Object System.Text.UTF8Encoding($false)

@@ -7,7 +7,7 @@
 
 .DESCRIPTION
   The golden profile is a fixed baseline: UAC on, with administrators elevated without a prompt.
-  See docs/development-notes.md for the values.
+  See docs/development.md for the values.
 
   Under HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System:
 

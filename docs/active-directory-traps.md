@@ -300,7 +300,7 @@ second half.
 
 ## A search that hits its size limit returns rows and no complaint
 
-This whole section is one instance of a design rule in [development-notes.md](development-notes.md): "I could not look" must never read as "nothing is wrong". A blind source yields a falsy `[]`, and a truncated probe lies in both directions. Every bug below is that rule applied to a directory. None was found by reading the rule; they surfaced when someone pointed out that production has many subnets. A rule that is written down and not applied is worth nothing, which is the argument for enforcing checks over more prose.
+This whole section is one instance of a design rule in [development.md](development.md): "I could not look" must never read as "nothing is wrong". A blind source yields a falsy `[]`, and a truncated probe lies in both directions. Every bug below is that rule applied to a directory. None was found by reading the rule; they surfaced when someone pointed out that production has many subnets. A rule that is written down and not applied is worth nothing, which is the argument for enforcing checks over more prose.
 
 
 `DirectorySearcher` stops at `SizeLimit` **silently**. You get exactly N objects and nothing

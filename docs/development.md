@@ -1,6 +1,20 @@
-# Development notes
+# Development
 
-Build steps, measured constraints and design rules for working on ADAdmin. Failure-specific detail lives in the other documents in this directory: [active-directory-traps.md](active-directory-traps.md) for directory behavior, [powershell-51-traps.md](powershell-51-traps.md) for language traps, [object-lifecycle.md](object-lifecycle.md) for the write paths, [gui-conventions.md](gui-conventions.md) for the interface rules.
+How to contribute, then build steps, measured constraints and design rules for working on ADAdmin. Failure-specific detail lives in the other documents in this directory: [active-directory-traps.md](active-directory-traps.md) for directory behavior, [powershell-51-traps.md](powershell-51-traps.md) for language traps, [object-lifecycle.md](object-lifecycle.md) for the write paths, [gui-conventions.md](gui-conventions.md) for the interface rules.
+
+## Contributing
+
+Issues and pull requests are welcome on GitHub. A pull request passes these checks:
+
+| Check | Command | Runs on |
+|---|---|---|
+| Offline suites, under Windows PowerShell 5.1 and PowerShell 7 | `tests\Invoke-AdmTests.ps1 -On both` | Windows |
+| Every PowerShell file parses, every file has LF endings | the `syntax` and `line-endings` gates in `gates.toml` | any host with `pwsh` |
+| Error catalog regenerated after a catalog change | `adm catalog -Markdown -Path docs\error-catalog.md` | any host |
+
+- Every string a user sees stays ASCII. The files are UTF-8 without a BOM, and Windows PowerShell 5.1 reads them in the system ANSI code page.
+- A suite's checks use `Check` from `tests/Check.ps1`: the block's last value is the verdict, and any line before it is printed when the check fails.
+- Commit messages follow Conventional Commits: `type(scope): description`, for example `fix(import): keep the original file untouched`.
 
 ## Layout
 
