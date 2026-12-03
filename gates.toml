@@ -1,0 +1,13 @@
+# The gates `ship land` runs on the staged tree before a commit. They run on any host with pwsh.
+# The offline suites need Windows (Windows PowerShell 5.1 and WPF) and run there with
+# `tests\Invoke-AdmTests.ps1 -On both` (docs/development.md).
+
+# Every tracked file has LF line endings in the index.
+[[gate]]
+name = "line-endings"
+command = ["sh", "-c", "git ls-files --eol | grep -v '^i/lf ' | grep -v '^i/none ' && exit 1 || exit 0"]
+
+# Every tracked PowerShell file parses. The count control fails an enumeration that found nothing.
+[[gate]]
+name = "syntax"
+command = ["pwsh", "-NoProfile", "-Command", "$n = 0; $bad = 0; foreach ($f in @(git ls-files '*.ps1' '*.psm1' '*.psd1')) { $n++; $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path -LiteralPath $f).Path, [ref]$null, [ref]$e); if ($e) { $bad++; Write-Host \"$f : $($e[0].Message)\" } }; Write-Host \"$n files, $bad with parse errors\"; if ($n -lt 10 -or $bad) { exit 1 }"]
