@@ -92,6 +92,16 @@ Check 'a locked store reports unknown, never pass' {
 }
 
 "== the repair loop =="
+# The mock handles directory data. Stub the separate TCP and RootDSE clock probes so the
+# store repair and its rescan do not wait for a real domain controller.
+& (Get-Module ADAdmin) {
+    function script:Test-AdmDomainPort {
+        param($Domain, [int]$Port)
+        [pscustomobject]@{ Port = $Port; Open = $false }
+    }
+    function script:Get-AdmClockSkew { param($Domain) $null }
+}
+
 # A domain configured for an encrypted connection but pointed at an IP address: the single most
 # common LDAPS mistake, and one the toolkit can fix without touching the network.
 Register-AdmDomain -Name broken -DnsDomain broken.example.com -NetbiosName BROKEN `

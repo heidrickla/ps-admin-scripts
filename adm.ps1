@@ -540,8 +540,8 @@ try {
         }
 
         { $_ -in @('user', 'group', 'computer', 'ou', 'object') } {
-            Confirm-Unlocked
             $target = Get-RequiredOpt 'target'
+            Confirm-Unlocked
             $tier = [string](Opt 'tier')
             $identity = [string](Opt 'identity')
             $limit = [int](Opt 'limit' 200)
@@ -731,8 +731,8 @@ try {
         # --- read-only reports over the forest's shape and its secrets ---------------------------
         # --- the recycle bin ----------------------------------------------------------------------
         'deleted' {
-            Confirm-Unlocked
             $target = Get-RequiredOpt 'target'
+            Confirm-Unlocked
             $tier = [string](Opt 'tier')
             $useDns = [bool](Opt 'usedns')
             switch (($Sub | ForEach-Object { $_.ToLowerInvariant() })) {
@@ -753,8 +753,8 @@ try {
         }
 
         { $_ -in @('laps', 'bitlocker', 'trust', 'site', 'subnet', 'gpo', 'pso') } {
-            Confirm-Unlocked
             $target = Get-RequiredOpt 'target'
+            Confirm-Unlocked
             $tier = [string](Opt 'tier')
             $useDns = [bool](Opt 'usedns')
             switch ("$Command $Sub".ToLowerInvariant()) {

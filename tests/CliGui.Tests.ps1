@@ -614,7 +614,9 @@ Check 'output and the exit code arrive afterwards, on the dispatcher' {
     $deadline = (Get-Date).AddSeconds(90)
     $guard = New-Object Windows.Threading.DispatcherTimer
     $guard.Interval = [timespan]::FromMilliseconds(200)
-    $guard.Add_Tick({ if (-not $script:Runner -or (Get-Date) -gt $deadline) { $frame.Continue = $false } }.GetNewClosure())
+    # The closure captures the frame and deadline, but reads Runner in this script's scope.
+    $getRunner = { $script:Runner }
+    $guard.Add_Tick({ if (-not (& $getRunner) -or (Get-Date) -gt $deadline) { $frame.Continue = $false } }.GetNewClosure())
     $guard.Start()
     [Windows.Threading.Dispatcher]::PushFrame($frame)
     $guard.Stop()

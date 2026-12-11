@@ -67,9 +67,13 @@ corp   jsmith         Jordan Smith   jsmith@corp.example.com        True     Fal
 | Inspect or repair settings | Run `adm scan` for findings and `adm fix` to review the supported repairs. |
 | Reuse scripts | Preview conversion of a PowerShell script and import it with ADAdmin targeting and logging. |
 
-The encrypted credential store uses a passphrase per administrator and separates read and write credentials. JSON output includes a truncation flag so scripts can detect an incomplete search.
+The encrypted credential store uses a passphrase per administrator and separates read and write credentials.
 
-See the [usage reference](docs/usage.md) for real-directory setup, command examples, JSON output and the individual scripts.
+## JSON output
+
+With `-Json`, parse the last line of stdout that begins with `{`. Every response includes `ok` and `command`. Success adds `data`, `note` and `truncated`. A true `truncated` value means the directory returned an incomplete result. Failure adds `error`, `exitCode` and `diagnosis`. The `exitCode` matches the process exit status, and `diagnosis` is `null` on usage errors (exit code 2).
+
+See the [usage reference](docs/usage.md) for real-directory setup, command examples, JSON examples and the individual scripts.
 
 ## Troubleshooting
 
