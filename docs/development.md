@@ -38,6 +38,8 @@ The runner enumerates `tests\*.Tests.ps1`, so a new suite is picked up without e
 
 Offline runs use the mock provider (`ADADMIN_PROVIDER=mock`), which reads `ADAdmin/Fixtures/mock-directory.json`.
 
+GitHub Actions runs the offline suite under Windows PowerShell 5.1 and PowerShell 7 on a hosted Windows runner. It also parses every tracked PowerShell file with the 5.1 parser.
+
 ## Environment variables
 
 | Variable | Effect |

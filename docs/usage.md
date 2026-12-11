@@ -1,0 +1,147 @@
+# ADAdmin usage reference
+
+## Getting started with a real directory
+
+Open a fresh PowerShell session for live administration and set the `adm` alias again. The mock exercise in the README sets local session variables for its own directory and store.
+
+```powershell
+adm store init -Name <you>
+adm domain add -Name corp -Dns corp.example.com -Netbios CORP -Dc dc01.corp.example.com
+adm domain set-cred -Name corp -Tier read -Default
+adm gui
+```
+
+Register a domain controller by its FQDN. A TLS certificate names a host, so LDAPS to a bare IP address cannot validate; see [docs/active-directory-traps.md](active-directory-traps.md).
+
+The mock provider (`$env:ADADMIN_PROVIDER = 'mock'`) uses the fixture in `ADAdmin/Fixtures/`, labelled as a fixture wherever it appears.
+
+## Credential store
+
+One encrypted file. Each administrator has their own passphrase: a random data key encrypts the registry once and is wrapped per administrator, so adding or removing someone changes nobody else's secret. Encryption is AES-256-CBC with HMAC-SHA256 (encrypt-then-MAC, verified before decrypt) and PBKDF2-SHA256 at 310,000 iterations. Credentials are tiered (`read` and `write`), so a query credential cannot perform a change. Removing an administrator does not revoke credentials that person could already read; rotate the directory credentials as well.
+
+## The `-Json` envelope
+
+```json
+{ "ok": true, "command": "user list", "note": null, "data": [ ... ], "truncated": false }
+```
+
+On failure:
+
+```json
+{ "ok": false, "command": "user list", "error": "...", "exitCode": 4,
+  "diagnosis": { "code": "...", "title": "...", "why": "...", "fix": [ ... ],
+                 "recognised": true, "technical": { ... } } }
+```
+
+- Parse the last line of stdout that begins with `{`. Under `-WhatIf`, PowerShell writes its own `What if:` narration to stdout first.
+- Check `truncated` before trusting `data`. `true` means the directory holds more than was returned, so a count is a lower bound.
+- `exitCode` matches the process exit code. `diagnosis` is `null` on a usage error (`exitCode` 2).
+- `recognised: false` means the toolkit has no catalog entry for the failure, and `technical.raw` holds the directory's own message.
+
+## Directory administration
+
+```powershell
+adm user set   -Target corp.example.com -Identity jsmith -Title 'Senior Engineer' -Manager aokafor
+adm user set   -Target corp.example.com -Identity jsmith -Office        # no value clears it
+adm ou new     -Target corp.example.com -Name Contractors -Path 'DC=corp,DC=example,DC=com'
+adm object move -Target corp.example.com -Identity jsmith -To 'OU=Leavers,DC=corp,DC=example,DC=com'
+adm group members -Target corp.example.com -Identity 'Domain Admins' -Recursive
+```
+
+- `Get-AdmGroupMember` searches for members instead of reading `member`, because a read of a multi-valued attribute past about 1500 values returns nothing. It also returns primary-group members, who appear in no `member` list. Each row says how it was found.
+- Every search asks the directory for one row more than it returns, so a truncated read is detected. A list says it is incomplete, a count says `AT LEAST n`, an audit records unchecked coverage, and a write from a partial view (the CSV import) refuses.
+- A new OU is protected from accidental deletion by default. `Remove-AdmOrganizationalUnit` counts the children first and puts the number in the refusal.
+- `Remove-AdmGroup` refuses any group with a RID below 1000, with no override, because a recreated built-in group has a new SID.
+- Renaming an object does not change `sAMAccountName` or `userPrincipalName`, and the cmdlet says so. A move changes which Group Policy applies, and both DNs are logged.
+
+More: [docs/object-lifecycle.md](object-lifecycle.md).
+
+## Bulk user import
+
+```powershell
+adm user import -Target corp.example.com -Path .\joiners.csv -WhatIf     # the plan, per row
+adm user import -Target corp.example.com -Path .\joiners.csv -RollbackPath .\undo.csv
+```
+
+- The whole file is validated before anything is written: duplicate names, names over 20 characters, missing values and conflicting rows.
+- `-WhatIf` returns one object per input row with the action, the resolved DN and the attributes that would change, with `From` and `To`.
+- Every row gets its own result, and a failure on one row does not stop the run or read as success.
+- `-RollbackPath` records the successful rows only: a delete row per created account and a restore row per changed attribute.
+- With no `Password` column, one password is generated per user and returned once. It is not written to the log.
+
+## Help desk
+
+```powershell
+adm laps get      -Target corp.example.com -Identity WS1
+adm bitlocker get -Target corp.example.com -Identity WS1 -KeyId 3A7F
+```
+
+LAPS retrieval distinguishes `Available`, `NoPermission`, `Encrypted`, `NotManaged` and `NotDeployed`, because Active Directory hides an unreadable attribute the same way it hides an unset one. BitLocker retrieval returns every recovery key, newest first, and says when none were returned because none were readable. Secrets are never logged. The fact of each retrieval is.
+
+## Forest topology
+
+```powershell
+adm trust list -Target corp.example.com
+adm site list   -Target corp.example.com
+adm subnet list -Target corp.example.com -Orphaned
+adm gpo list   -Target corp.example.com -Unlinked
+```
+
+Trusts show direction, transitivity and SID filtering. Sites with no subnets and subnets mapped to no site are flagged. Unlinked GPOs are found by joining `gPLink` back to the policies, and a disabled link is reported separately. Resultant policy for one machine is `gpresult` on that machine.
+
+## Scripts
+
+All scripts in `scripts/` use the module, so they share the credential store, the error catalog, the 7-day log and `-WhatIf`.
+
+| Script | Purpose |
+|---|---|
+| `Get-AdPrivilegedAccess.ps1` | Tier 0 membership through nesting, delegation, roastable accounts, krbtgt age. Read-only |
+| `Get-AdDelegation.ps1` | Dangerous delegations (ACEs) on directory objects |
+| `Get-AdLockoutSource.ps1` | Finds the source of an account lockout across all domain controllers |
+| `Invoke-AdmSweep.ps1` | Runs a script against every registered forest and merges the results, with cross-domain collisions |
+| `Get-AdForestStatus.ps1` | FSMO holders, functional levels, DC reachability and replication over plain LDAP |
+| `Manage-AdUserAccounts.ps1` | Locked, expiring and stale accounts; create, group membership, reset, selective disable with CSV export |
+| `Find-StaleComputers.ps1` | Computer objects for machines that no longer exist, with selective disable |
+| `Set-ComputerDomainMembership.ps1` | Join, leave, rename, computer group membership and time configuration |
+| `Find-AdDuplicates.ps1` | Duplicate SPNs (repairable) and duplicate SID history (reported) |
+| `Get-MachineIdentity.ps1` | Per-machine cloning fingerprint (machine SID, MachineGuid, SusClientId) and fleet comparison |
+| `Set-UacGoldenPolicy.ps1` | Applies or reports a baseline UAC profile |
+| `RemoveVeeamAgent.ps1` | Local cleanup of Veeam Agent for Microsoft Windows |
+
+Behavior that is decided:
+
+- Leaving a domain requires a local administrator password, which is set, enabled and proven to authenticate before the machine unjoins.
+- Stale-account sweeps refuse a window under 30 days, because `lastLogonTimestamp` replicates lazily, and they exclude `krbtgt`, `Guest` and `Administrator`.
+- A domain member takes time from the domain hierarchy. Only a workgroup machine or the PDC emulator gets an explicit peer list, from `-NtpServer`. With no `-NtpServer`, the machine is left on the domain hierarchy.
+- A domain controller is never reported as a stale computer and cannot be disabled through the toolkit.
+- The privileged-access audit has no fix mode.
+- A forest that did not answer is `FAILED`, never clean. `Invoke-AdmSweep` exits `20` on a partial sweep.
+
+## Importing existing scripts
+
+```powershell
+adm script check  -Path .\Unlock-StaleUsers.ps1   # what would change, and why
+adm script import -Path .\Unlock-StaleUsers.ps1   # convert and install it
+adm script run    -Name Unlock-StaleUsers -Target corp.example.com
+```
+
+The original file is never modified. The import writes a converted copy and a wrapper that adds `-Target`, the error catalog, the log and `-WhatIf`, plus a manifest with the source hash so a later edit shows as `SOURCE CHANGED`. Analysis is AST-based, and a script that does not parse after conversion is refused. See [docs/script-import.md](script-import.md).
+
+## Diagnose and fix
+
+```powershell
+adm scan          # check this machine, the store and every domain; changes nothing
+adm fix           # apply what it found, asking before each one
+adm catalog       # every failure the toolkit can explain, by code
+adm log list      # recent failures in plain English
+```
+
+`adm scan` reports what is wrong, what it will break and, where a fix exists, exactly what the fix does. Nothing is applied without a yes, and a fix that changes the computer needs `-AllowMachineChanges`. A check that could not run reports `unknown`, never `pass`. Failures are written to a log kept for 7 days.
+
+## Building a package
+
+```powershell
+tools\New-AdmPackage.ps1
+```
+
+This produces `ADAdmin-<commit>.zip` with a generated `VERSION.txt`. The package is built from `git archive`, so only tracked files are included and uncommitted changes are not.

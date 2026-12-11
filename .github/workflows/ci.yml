@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      ADADMIN_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Parse PowerShell files
+        shell: powershell
+        run: |
+          $files = @(git ls-files '*.ps1' '*.psm1' '*.psd1')
+          if ($LASTEXITCODE -ne 0 -or $files.Count -lt 10) { throw 'PowerShell file discovery failed.' }
+          foreach ($file in $files) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path -LiteralPath $file).Path, [ref]$null, [ref]$errors)
+            if ($errors) { throw "$file : $($errors[0].Message)" }
+          }
+          Write-Host "$($files.Count) PowerShell files parsed."
+      - name: Run the offline suites under PowerShell 5.1 and 7
+        shell: powershell
+        run: |
+          Get-Command pwsh -ErrorAction Stop | Out-Null
+          .\tests\Invoke-AdmTests.ps1 -On both
