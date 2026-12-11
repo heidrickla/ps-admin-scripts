@@ -73,6 +73,12 @@ The encrypted credential store uses a passphrase per administrator and separates
 
 With `-Json`, parse the last line of stdout that begins with `{`. Every response includes `ok` and `command`. Success adds `data`, `note` and `truncated`. A true `truncated` value means the directory returned an incomplete result. Failure adds `error`, `exitCode` and `diagnosis`. The `exitCode` matches the process exit status, and `diagnosis` is `null` on usage errors (exit code 2).
 
+An empty registry returns this result for `adm domain list -Json`.
+
+```json
+{"ok":true,"command":"domain list","note":"","data":null,"truncated":false}
+```
+
 For example, omitting the value of `-Target` returns this usage error.
 
 ```json
