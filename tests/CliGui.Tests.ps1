@@ -688,6 +688,15 @@ Check 'IMPORT DOES NOT CLOBBER a domain already registered here' {
 }
 
 "== clearing reviewed problems from the log =="
+Check 'two entries written at the same clock reading get different ids' {
+    # The 5.1 clock can stand still between two writes. Setting the last time just ahead of now
+    # reproduces that on any clock.
+    $ids = & (Get-Module ADAdmin) {
+        $script:AdmLogLastTime = (Get-Date).AddMilliseconds(900)
+        1..3 | ForEach-Object { (Write-AdmLogEntry -Severity info -Message 'same-clock probe').ts }
+    }
+    @($ids | Select-Object -Unique).Count -eq 3
+}
 Check 'clearing ONE entry removes exactly that one from Problems' {
     Write-AdmLog -Message 'clear-probe one' -Severity error -Operation 'probe' | Out-Null
     Write-AdmLog -Message 'clear-probe two' -Severity error -Operation 'probe' | Out-Null

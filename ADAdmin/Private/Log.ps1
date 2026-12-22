@@ -13,6 +13,7 @@
 $script:AdmLogRing      = New-Object System.Collections.ArrayList  # last N entries, always available
 $script:AdmLogRingMax   = 500
 $script:AdmLogPruned    = $false
+$script:AdmLogLastTime  = $null    # time of the last entry; Get-AdmLogTime keeps the next one apart
 $script:AdmLogRetention = 7
 $script:AdmSessionId    = [guid]::NewGuid().ToString('N').Substring(0, 8)
 $script:AdmLogDirCache  = $null
@@ -82,6 +83,19 @@ function Invoke-AdmLogPrune {
     } catch { }   # a failed prune must never stop a write
 }
 
+function Get-AdmLogTime {
+    # `ts` identifies an entry, and Set-AdmLogReviewed clears by it. The Windows PowerShell 5.1
+    # clock can return the same time for two calls in a row, so a time that has not moved on
+    # goes one tick (100 ns) past the last one. A clock set back further than that is left alone.
+    $now = Get-Date
+    if ($script:AdmLogLastTime) {
+        $behind = ($script:AdmLogLastTime.ToUniversalTime() - $now.ToUniversalTime()).TotalSeconds
+        if ($behind -ge 0 -and $behind -lt 1) { $now = $script:AdmLogLastTime.AddTicks(1) }
+    }
+    $script:AdmLogLastTime = $now
+    $now
+}
+
 function Write-AdmLogEntry {
     <#
       Append one entry. Returns the entry so a caller can show it; never throws.
@@ -98,9 +112,10 @@ function Write-AdmLogEntry {
     )
     $entry = $null
     try {
+        $time = Get-AdmLogTime
         $entry = [pscustomobject]@{
-            ts        = (Get-Date).ToString('o')
-            tsLocal   = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+            ts        = $time.ToString('o')
+            tsLocal   = $time.ToString('yyyy-MM-dd HH:mm:ss')
             severity  = $Severity
             event     = $Event
             message   = $Message
