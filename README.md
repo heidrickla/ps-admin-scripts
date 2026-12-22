@@ -25,18 +25,7 @@ adm help
 
 To start over, delete the store, `adadmin-store.json`, from the folder. To remove ADAdmin, delete the folder.
 
-[Try it against the built-in mock directory](docs/usage.md#trying-it-without-a-directory) if you have no forest at hand. [Setting up by hand](docs/usage.md#setting-up-by-hand) covers the separate commands, which a script can run.
-
-## Components
-
-| Component | Description |
-|---|---|
-| Library | `ADAdmin/`, a PowerShell module of `*-Adm*` cmdlets: `Resolve-AdmDomain`, `Get-AdmUser`, `Set-AdmUser`, `Get-AdmGroupMember` and others |
-| CLI | `adm.ps1`: tables and prompts for a person, or `-Json`, `-NonInteractive` and defined exit codes for a script |
-| GUI | `adm gui`: a WPF window for the primary interactions |
-| Scripts | `scripts/`: stand-alone administration scripts built on the module |
-| Tools | `tools/`: packaging (`New-AdmPackage.ps1`) and an interactive shell (`Start-AdmShell.ps1`) |
-| Launcher | `Start ADAdmin.cmd`: runs `adm setup` the first time, then opens the window |
+[Setting up by hand](docs/usage.md#setting-up-by-hand) covers the separate commands, which a script can run.
 
 ## Requirements
 
@@ -44,9 +33,33 @@ To start over, delete the store, `adadmin-store.json`, from the folder. To remov
 - Network access to a domain controller of each forest you manage. RSAT is used when present and is not required.
 - Some scripts that change a machine (`Set-UacGoldenPolicy.ps1`, `Set-ComputerDomainMembership.ps1`, `RemoveVeeamAgent.ps1`) need an elevated session.
 
-## Administration
+## Try it without a directory
 
-| Task | What ADAdmin provides |
+A built-in sample directory answers in place of a real one. In a new PowerShell window in the folder:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass; Set-Alias adm "$PWD\adm.ps1"
+$env:ADADMIN_PROVIDER = 'mock'; $env:ADADMIN_STORE = "$env:TEMP\adadmin-demo.json"
+adm setup                                 # corp.example.com, any domain controller name, any account and password
+adm user list -Target corp.example.com    # asks for the passphrase you chose
+```
+
+The list, with some columns left out:
+
+```text
+Domain SamAccountName DisplayName    UserPrincipalName           Enabled LockedOut
+------ -------------- -----------    -----------------           ------- ---------
+corp   jsmith         Jordan Smith   jsmith@corp.example.com        True     False
+corp   aokafor        Ada Okafor     aokafor@corp.example.com       True      True
+corp   rlemieux       Rene Lemieux   rlemieux@corp.example.com     False     False
+corp   svc-backup     Backup Service svc-backup@corp.example.com    True     False
+```
+
+`adm gui` opens the window on the same sample. Close PowerShell afterwards, so that the next session uses your real store.
+
+## What it does
+
+| Task | How |
 |---|---|
 | Resolve a target | Select a registered forest from a hostname, FQDN, UPN or NetBIOS name. |
 | Manage directory objects | List and update users, groups, computers and OUs. Inspect group membership, move or rename objects, and work with the recycle bin. |
@@ -54,27 +67,12 @@ To start over, delete the store, `adadmin-store.json`, from the folder. To remov
 | Help desk | Retrieve LAPS and BitLocker details with the appropriate directory credential. Retrieval is logged without recording the secret. |
 | Audit a forest | Read trusts, sites, subnets and GPO links. Check duplicates, delegation, privileged membership and account lockouts. |
 | Inspect or repair settings | Run `adm scan` for findings and `adm fix` to review the supported repairs. |
-| Reuse scripts | Preview conversion of a PowerShell script and import it with ADAdmin targeting and logging. |
+| Run ready-made scripts | [Twelve scripts](docs/usage.md#scripts) in `scripts/`, such as privileged access, lockout sources, duplicate SPNs and stale computers, for one forest or all of them. |
+| Reuse your own scripts | Preview conversion of a PowerShell script and import it with ADAdmin targeting and logging. |
+| Automate | Add `-Json` and `-NonInteractive` to any command for [one line of JSON](docs/usage.md#the--json-envelope) and a defined exit code, or call the `*-Adm*` cmdlets of the `ADAdmin` module. |
+| Carry it | `tools/New-AdmPackage.ps1` builds a ZIP of a commit for a USB stick or a share. |
 
-The encrypted credential store uses a passphrase per administrator and separates read and write credentials.
-
-## JSON output
-
-With `-Json`, parse the last line of stdout that begins with `{`. Every response includes `ok` and `command`. Success adds `data`, `note` and `truncated`. A true `truncated` value means the directory returned an incomplete result. Failure adds `error`, `exitCode` and `diagnosis`. The `exitCode` matches the process exit status, and `diagnosis` is `null` on usage errors (exit code 2).
-
-An empty registry returns this result for `adm domain list -Json`.
-
-```json
-{"ok":true,"command":"domain list","note":"","data":null,"truncated":false}
-```
-
-For example, omitting the value of `-Target` returns this usage error.
-
-```json
-{"ok":false,"command":"user list","error":"-target was given without a value. Try: adm help","exitCode":2,"diagnosis":null}
-```
-
-See the [usage reference](docs/usage.md) for real-directory setup, command examples, JSON examples and the individual scripts.
+Each administrator has their own passphrase for the encrypted store, and it keeps the account for looking things up apart from the one for making changes. Work goes through the window (`Start ADAdmin.cmd` or `adm gui`) or the command line (`adm.ps1`).
 
 ## Troubleshooting
 
@@ -83,16 +81,6 @@ See the [usage reference](docs/usage.md) for real-directory setup, command examp
 | `adm : The term 'adm' is not recognized` | `adm` is the toolkit's `adm.ps1`, not an installed command | `Set-Alias adm <toolkit folder>\adm.ps1`, or call `.\adm.ps1` directly |
 | `adm.ps1 cannot be loaded because running scripts is disabled on this system` | The execution policy blocks unsigned scripts | Scope a bypass to the run: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\adm.ps1 store status`. If `Start ADAdmin.cmd` says it too, Group Policy sets the policy, and whoever manages the computer has to allow it |
 | `adm.ps1 is not digitally signed` after a download or from a share | Mark of the Web on the files | `Get-ChildItem <toolkit folder> -Recurse -File \| Unblock-File` once; see [docs/deployment-usb-and-smb.md](docs/deployment-usb-and-smb.md) |
-
-## Tests
-
-```powershell
-tests\Invoke-AdmTests.ps1 -On both
-```
-
-The offline suites use the mock provider. GitHub Actions runs them under Windows PowerShell 5.1 and PowerShell 7. To run both locally, make sure `pwsh` is on your path.
-
-The [development guide](docs/development.md#test-authoring) covers the separate live checks and the release package exclusions.
 
 ## Documentation
 
@@ -104,11 +92,7 @@ The [development guide](docs/development.md#test-authoring) covers the separate 
 - [docs/error-catalog.md](docs/error-catalog.md): every recognized failure, generated from the code
 - [docs/powershell-51-traps.md](docs/powershell-51-traps.md): failures that differ between PowerShell 5.1 and 7, by symptom
 - [docs/gui-conventions.md](docs/gui-conventions.md): interface rules for the window, the CLI and cmdlet output shapes
-- [docs/development.md](docs/development.md): contributing, layout, tests, environment variables and design rules
-
-## Contributing
-
-See [docs/development.md](docs/development.md) for the checks a change passes and the conventions it follows.
+- [docs/development.md](docs/development.md): contributing, the checks a change passes, layout and design rules
 
 ## License
 
