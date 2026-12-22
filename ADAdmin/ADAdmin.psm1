@@ -23,6 +23,8 @@ Export-ModuleMember -Function @(
     # store
     'Initialize-AdmStore', 'Unlock-AdmStore', 'Lock-AdmStore', 'Get-AdmStoreInfo',
     'Add-AdmRecipient', 'Remove-AdmRecipient',
+    # the guided first run
+    'Start-AdmSetup',
     # domain registry + resolution
     'Register-AdmDomain', 'Unregister-AdmDomain', 'Get-AdmDomain', 'Resolve-AdmDomain',
     'Set-AdmDomainCredential', 'Remove-AdmDomainCredential', 'Export-AdmDomainProfile', 'Import-AdmDomainProfile',

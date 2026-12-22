@@ -7,6 +7,7 @@ execution policy need thought.
 
 ```
 E:\                          <- USB root, or \\server\share\adm
+  Start ADAdmin.cmd          <- double-click: first-run setup, then the window
   adm.ps1                    <- CLI entry point
   ADAdmin\                   <- the module
   gui\                       <- the window
@@ -26,8 +27,10 @@ So a USB stick carries its own store with no configuration. A **read-only share*
 
 ## Running it
 
+Double-click `Start ADAdmin.cmd`, or:
+
 ```powershell
-E:\adm.ps1 store status
+E:\adm.ps1 setup
 E:\adm.ps1 gui
 ```
 
@@ -40,7 +43,8 @@ From a share, use the UNC path directly — `$PSScriptRoot` resolves correctly o
 ## The two things that actually block a first run
 
 **1. Execution policy.** Scripts from a share or a downloaded stick are untrusted. The toolkit
-never asks you to weaken the machine policy; scope the bypass to the invocation:
+never asks you to weaken the machine policy. `Start ADAdmin.cmd` scopes the bypass to its own window;
+for one command:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File E:\adm.ps1 store status

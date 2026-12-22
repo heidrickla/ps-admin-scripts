@@ -597,7 +597,6 @@ function Test-AdmDomain {
         [switch]$UseDnsLookup,
         [switch]$Deep
     )
-    $started = Get-Date
     try {
         $ctx = Get-AdmTargetContext -Target $Target -Tier $Tier -UseDnsLookup:$UseDnsLookup
     } catch {
@@ -608,7 +607,19 @@ function Test-AdmDomain {
                                   Status = 'unresolved'; Detail = $d.Title; Diagnosis = $d
                                   Provider = (Get-AdmProviderName) }
     }
+    Test-AdmDomainContext -Context $ctx -Target $Target -Deep:$Deep
+}
 
+# The bind itself, apart from the store, so `adm setup` can test an account before saving it.
+function Test-AdmDomainContext {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Context,
+        [Parameter(Mandatory)][string]$Target,
+        [switch]$Deep
+    )
+    $ctx = $Context
+    $started = Get-Date
     if ((Get-AdmProviderName) -eq 'mock') {
         return [pscustomobject]@{ Target = $Target; Domain = $ctx.Domain.Name; Reachable = $true
                                   Status = 'mock'; Detail = 'fixture provider -- proves nothing about a real DC'

@@ -6,38 +6,26 @@ Every action needs the credential of the right domain, and using the wrong one e
 
 ## Quick start
 
-Get the toolkit (nothing is installed; it runs from the folder):
+1. Download the [ZIP](https://github.com/heidrickla/ps-admin-scripts/archive/refs/heads/main.zip). Right-click it, choose Properties, tick Unblock, and extract it where you want to keep it: a folder, a USB stick or a share. Nothing is installed.
+2. Double-click `Start ADAdmin.cmd`.
+3. Answer its questions: a passphrase for the encrypted credential store, then each forest's DNS name, a domain controller (found through DNS where it can be) and the accounts to use. Each account is tested against its domain controller before it is saved.
+
+The window then opens over the store, and asks for the passphrase. The next time, the launcher opens it straight away. Scripts are allowed for that window only; the computer's own setting is not changed.
+
+You need an account in each forest, one for looking things up and optionally another for making changes; ADAdmin does not create them. Setup changes nothing in any directory, only the store.
+
+To use the command line, open PowerShell in the folder:
 
 ```powershell
-git clone https://github.com/heidrickla/ps-admin-scripts; cd ps-admin-scripts; Set-Alias adm "$PWD\adm.ps1"
-```
-
-In a fresh PowerShell session, try it against the built-in mock directory with a new temporary store:
-
-```powershell
-$env:ADADMIN_PROVIDER = 'mock'
-$env:ADADMIN_STORE = Join-Path $env:TEMP "adadmin-demo-$([guid]::NewGuid()).json"
-adm store init -Name demo
-adm domain add -Name corp  -Dns corp.example.com       -Netbios CORP  -Dc dc01.corp.example.com
-adm domain add -Name child -Dns child.corp.example.com -Netbios CHILD -Dc dc01.child.corp.example.com
-adm domain set-cred -Name corp -Tier read -User 'CORP\svc' -Default    # prompts for a password; the mock accepts any
-adm domain resolve -Target ws1.child.corp.example.com
+Set-ExecutionPolicy -Scope Process Bypass; Set-Alias adm "$PWD\adm.ps1"
+adm setup                                 # the same questions; run it again to add a forest
 adm user list -Target corp.example.com
+adm help
 ```
 
-Expected result, columns abridged: the hostname resolves to the child forest by its DNS suffix, and the user list comes from the fixture in `ADAdmin/Fixtures/`.
+To start over, delete the store, `adadmin-store.json`, from the folder. To remove ADAdmin, delete the folder.
 
-```text
-Target                     Normalized                 Domain DnsDomain              NetbiosName MatchedOn
-------                     ----------                 ------ ---------              ----------- ---------
-ws1.child.corp.example.com ws1.child.corp.example.com child  child.corp.example.com CHILD       DnsSuffix
-
-Domain SamAccountName DisplayName    UserPrincipalName           Enabled LockedOut
------- -------------- -----------    -----------------           ------- ---------
-corp   jsmith         Jordan Smith   jsmith@corp.example.com        True     False
-```
-
-`adm gui` opens the dark WPF window over the same store.
+[Try it against the built-in mock directory](docs/usage.md#trying-it-without-a-directory) if you have no forest at hand. [Setting up by hand](docs/usage.md#setting-up-by-hand) covers the separate commands, which a script can run.
 
 ## Components
 
@@ -48,6 +36,7 @@ corp   jsmith         Jordan Smith   jsmith@corp.example.com        True     Fal
 | GUI | `adm gui`: a WPF window for the primary interactions |
 | Scripts | `scripts/`: stand-alone administration scripts built on the module |
 | Tools | `tools/`: packaging (`New-AdmPackage.ps1`) and an interactive shell (`Start-AdmShell.ps1`) |
+| Launcher | `Start ADAdmin.cmd`: runs `adm setup` the first time, then opens the window |
 
 ## Requirements
 
@@ -92,7 +81,7 @@ See the [usage reference](docs/usage.md) for real-directory setup, command examp
 | Symptom | Cause | Fix |
 |---|---|---|
 | `adm : The term 'adm' is not recognized` | `adm` is the toolkit's `adm.ps1`, not an installed command | `Set-Alias adm <toolkit folder>\adm.ps1`, or call `.\adm.ps1` directly |
-| `adm.ps1 cannot be loaded because running scripts is disabled on this system` | The execution policy blocks unsigned scripts | Scope a bypass to the run: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\adm.ps1 store status` |
+| `adm.ps1 cannot be loaded because running scripts is disabled on this system` | The execution policy blocks unsigned scripts | Scope a bypass to the run: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\adm.ps1 store status`. If `Start ADAdmin.cmd` says it too, Group Policy sets the policy, and whoever manages the computer has to allow it |
 | `adm.ps1 is not digitally signed` after a download or from a share | Mark of the Web on the files | `Get-ChildItem <toolkit folder> -Recurse -File \| Unblock-File` once; see [docs/deployment-usb-and-smb.md](docs/deployment-usb-and-smb.md) |
 
 ## Tests

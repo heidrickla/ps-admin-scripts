@@ -1,17 +1,49 @@
 # ADAdmin usage reference
 
-## Getting started with a real directory
+## Setting up by hand
 
-Open a fresh PowerShell session for live administration and set the `adm` alias again. The mock exercise in the README sets local session variables for its own directory and store.
+`adm setup` asks for everything below and tests each account. These are the same steps as separate commands, in a PowerShell session with the `adm` alias set:
 
 ```powershell
 adm store init -Name <you>
 adm domain add -Name corp -Dns corp.example.com -Netbios CORP -Dc dc01.corp.example.com
 adm domain set-cred -Name corp -Tier read -Default
+adm domain test -Target corp.example.com
 adm gui
 ```
 
-Register a domain controller by its FQDN. A TLS certificate names a host, so LDAPS to a bare IP address cannot validate; see [docs/active-directory-traps.md](active-directory-traps.md).
+A script adds `-NonInteractive` and passes the secrets in `ADADMIN_PASSPHRASE` and `ADADMIN_CRED_PASSWORD`.
+
+Register a domain controller by its FQDN. A TLS certificate names a host, so LDAPS to a bare IP address cannot validate; see [docs/active-directory-traps.md](active-directory-traps.md). Where the domain controller's certificate is not trusted, `-UseSsl false` on `adm domain add` uses port 389 with signing and sealing.
+
+## Trying it without a directory
+
+In a fresh PowerShell session, try it against the built-in mock directory with a new temporary store:
+
+```powershell
+$env:ADADMIN_PROVIDER = 'mock'
+$env:ADADMIN_STORE = Join-Path $env:TEMP "adadmin-demo-$([guid]::NewGuid()).json"
+adm store init -Name demo
+adm domain add -Name corp  -Dns corp.example.com       -Netbios CORP  -Dc dc01.corp.example.com
+adm domain add -Name child -Dns child.corp.example.com -Netbios CHILD -Dc dc01.child.corp.example.com
+adm domain set-cred -Name corp -Tier read -User 'CORP\svc' -Default    # prompts for a password; the mock accepts any
+adm domain resolve -Target ws1.child.corp.example.com
+adm user list -Target corp.example.com
+```
+
+Expected result, columns abridged: the hostname resolves to the child forest by its DNS suffix, and the user list comes from the fixture in `ADAdmin/Fixtures/`.
+
+```text
+Target                     Normalized                 Domain DnsDomain              NetbiosName MatchedOn
+------                     ----------                 ------ ---------              ----------- ---------
+ws1.child.corp.example.com ws1.child.corp.example.com child  child.corp.example.com CHILD       DnsSuffix
+
+Domain SamAccountName DisplayName    UserPrincipalName           Enabled LockedOut
+------ -------------- -----------    -----------------           ------- ---------
+corp   jsmith         Jordan Smith   jsmith@corp.example.com        True     False
+```
+
+Those variables last until the PowerShell session is closed; open a fresh one for live administration.
 
 The mock provider (`$env:ADADMIN_PROVIDER = 'mock'`) uses the fixture in `ADAdmin/Fixtures/`, labelled as a fixture wherever it appears.
 

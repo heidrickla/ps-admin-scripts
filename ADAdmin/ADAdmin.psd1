@@ -12,6 +12,7 @@
     # Deliberately no RequiredModules. RSAT is used opportunistically when present and must
     # never be a load-time dependency -- a target PC usually does not have it.
     FunctionsToExport = @(
+        'Start-AdmSetup',
         'Initialize-AdmStore', 'Unlock-AdmStore', 'Lock-AdmStore', 'Get-AdmStoreInfo',
         'Add-AdmRecipient', 'Remove-AdmRecipient',
         'Register-AdmDomain', 'Unregister-AdmDomain', 'Get-AdmDomain', 'Resolve-AdmDomain',

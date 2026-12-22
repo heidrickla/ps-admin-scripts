@@ -165,12 +165,10 @@ FIRST RUN
 
        powershell -NoProfile -ExecutionPolicy Bypass -File .\adm.ps1 scan -Scope machine
 
-3. Create a credential store and register a domain:
+3. Double-click 'Start ADAdmin.cmd'. It asks for a store passphrase and each forest's accounts,
+   tests them, and opens the window. For the command line instead:
 
-       .\adm.ps1 store init -Name <your-name>
-       .\adm.ps1 domain add -Name corp -Dns corp.example.com -Dc dc01.corp.example.com
-       .\adm.ps1 domain set-cred -Name corp -Tier read -Default
-       .\adm.ps1 domain test -Target corp.example.com -Deep
+       .\adm.ps1 setup
 
 4. Try it without touching a directory at all:
 

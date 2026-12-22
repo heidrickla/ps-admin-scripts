@@ -1,6 +1,9 @@
-# Only export rules live here. Deliberately NO text/eol directives: line endings in this repo are
-# handled as they always have been, and adding eol rules now would rewrite files nobody asked to
-# change.
+# Export rules, and one line-ending rule. Deliberately NO other text/eol directives: line endings in
+# this repo are handled as they always have been, and adding eol rules now would rewrite files
+# nobody asked to change.
+
+# cmd.exe needs CRLF. Stored with LF like everything else, written with CRLF in a checkout or a zip.
+*.cmd text eol=crlf
 
 # THE WRITE-CAPABLE LIVE SUITE DOES NOT SHIP.
 #

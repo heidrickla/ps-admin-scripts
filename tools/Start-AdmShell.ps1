@@ -23,7 +23,7 @@ Import-Module (Join-Path $ModuleRoot 'ADAdmin\ADAdmin.psd1') -Force
 $info = Get-AdmStoreInfo
 if (-not $info.Exists) {
     Write-Host "No store at $($info.Path)." -ForegroundColor Yellow
-    Write-Host "Create one with:  adm store init -Name <your-name>" -ForegroundColor Yellow
+    Write-Host "Create one with:  adm setup" -ForegroundColor Yellow
     return
 }
 

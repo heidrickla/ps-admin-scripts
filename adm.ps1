@@ -15,7 +15,7 @@
   should use `adm shell`, which unlocks once. `adm gui` does the same with a window.
 
 .EXAMPLE
-  adm store init -Name alice
+  adm setup
 .EXAMPLE
   adm domain resolve -Target ws1.child.corp.example.com
 .EXAMPLE
@@ -252,6 +252,10 @@ adm -- portable multi-forest Active Directory administration
 USAGE
   adm <command> <sub> [options]
 
+SETUP
+  adm setup                                     asks for a passphrase, each forest and its accounts,
+                                                and tests them before saving; safe to run again
+
 STORE
   adm store init         -Name <admin>          create the encrypted store
   adm store unlock                              unlock (interactive session only)
@@ -262,6 +266,7 @@ STORE
 DOMAIN
   adm domain list
   adm domain add     -Name <n> -Dns <fqdn> [-Netbios <n>] [-Dc <host>] [-Alias <s>] [-Host <s>]
+                     [-UseSsl false]     port 389 with signing and sealing instead of LDAPS
   adm domain remove  -Name <n>
   adm domain resolve -Target <host|fqdn|upn|netbios> [-UseDns]
   adm domain set-cred -Name <n> [-Tier read|write] [-User <u>] [-Default]
@@ -356,7 +361,8 @@ LOG   (kept 7 days, then deleted automatically)
 
 SESSION
   adm shell                                     interactive; unlocks once
-  adm gui                                       dark-glass window
+  adm gui [-Setup]                              dark-glass window; -Setup runs the setup first
+                                                when there is no store yet
 
 GLOBAL
   -Json              structured envelope on stdout (for scripts)
@@ -475,7 +481,8 @@ try {
                         $again = Read-Host -Prompt 'Confirm passphrase' -AsSecureString
                         $a = [Runtime.InteropServices.Marshal]::PtrToStringUni([Runtime.InteropServices.Marshal]::SecureStringToGlobalAllocUnicode($p))
                         $b = [Runtime.InteropServices.Marshal]::PtrToStringUni([Runtime.InteropServices.Marshal]::SecureStringToGlobalAllocUnicode($again))
-                        if ($a -ne $b) { throw 'The two passphrases do not match; nothing was created.' }
+                        # -cne: -ne ignores case, and would confirm a passphrase that opens nothing.
+                        if ($a -cne $b) { throw 'The two passphrases do not match; nothing was created.' }
                     }
                     Write-Result -Cmd $cmdName -Data (Initialize-AdmStore -RecipientName $name -Passphrase $p -Confirm:$false) `
                                  -Note 'Store created. Add the other admins with: adm store add-admin -Name <admin>'
@@ -512,6 +519,7 @@ try {
                     if (Opt 'dc')      { $splat.DomainControllers = ([string](Opt 'dc')) -split ',' }
                     if (Opt 'alias')   { $splat.Aliases = ([string](Opt 'alias')) -split ',' }
                     if (Opt 'host')    { $splat.Hosts = ([string](Opt 'host')) -split ',' }
+                    if ($opt.ContainsKey('usessl')) { $splat.UseSsl = [bool]::Parse(([string]$opt['usessl']).TrimStart('$')) }
                     if (Opt 'force')   { $splat.Force = $true }
                     Write-Result -Cmd $cmdName -Data (Register-AdmDomain @splat)
                 }
@@ -1008,7 +1016,19 @@ try {
         }
 
         'shell' { & (Join-Path $PSScriptRoot 'tools\Start-AdmShell.ps1') -ModuleRoot $PSScriptRoot; exit $EXIT_OK }
-        'gui'   { & (Join-Path $PSScriptRoot 'gui\Start-AdmGui.ps1') -ModuleRoot $PSScriptRoot; exit $EXIT_OK }
+        'setup' {
+            if ($NonInteractive -or $AsJson) {
+                Write-Failure -Cmd $cmdName -Code $EXIT_USAGE -Message ('adm setup asks questions. In a script use: ' +
+                    'adm store init, adm domain add, adm domain set-cred and adm domain test')
+            }
+            Start-AdmSetup
+            exit $EXIT_OK
+        }
+        'gui'   {
+            if ((Opt 'setup') -and -not (Get-AdmStoreInfo).Exists) { Start-AdmSetup }
+            & (Join-Path $PSScriptRoot 'gui\Start-AdmGui.ps1') -ModuleRoot $PSScriptRoot
+            exit $EXIT_OK
+        }
 
         default { Write-Failure -Cmd $cmdName -Code $EXIT_USAGE -Message "Unknown command '$Command'. Try: adm help" }
     }
