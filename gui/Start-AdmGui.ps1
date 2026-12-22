@@ -111,6 +111,30 @@ public static void Enable(System.IntPtr hwnd) {
 '@
 }
 
+# Windows leaves the keyboard with the console that started this window, and a passphrase typed
+# there would be shown. Sharing input with the foreground window lets this one take over.
+if (-not ('AdmFocus' -as [type])) {
+    Add-Type -Namespace '' -Name 'AdmFocus' -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+internal static extern System.IntPtr GetForegroundWindow();
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+internal static extern uint GetWindowThreadProcessId(System.IntPtr hwnd, System.IntPtr processId);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")]
+internal static extern uint GetCurrentThreadId();
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+internal static extern bool AttachThreadInput(uint from, uint to, bool attach);
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+internal static extern bool SetForegroundWindow(System.IntPtr hwnd);
+
+public static void Take(System.IntPtr hwnd) {
+    uint me = GetCurrentThreadId(), other = GetWindowThreadProcessId(GetForegroundWindow(), System.IntPtr.Zero);
+    bool shared = other != 0 && other != me && AttachThreadInput(me, other, true);
+    try { SetForegroundWindow(hwnd); }
+    finally { if (shared) AttachThreadInput(me, other, false); }
+}
+'@
+}
+
 # --- load the window ------------------------------------------------------------------------------
 
 $xamlPath = Join-Path $PSScriptRoot 'AdmWindow.xaml'
@@ -2490,8 +2514,6 @@ foreach ($box in @($ui.PassBox, $ui.PassBox2, $ui.NewAdminName)) {
     $box.Add_KeyDown({ if ($_.Key -eq 'Return') { $ui.BtnUnlockStore.RaiseEvent(
         (New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } })
 }
-$ui.PassBox.Add_KeyDown({ if ($_.Key -eq 'Return') { $ui.BtnUnlockStore.RaiseEvent(
-    (New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) } })
 
 $ui.BtnLock.Add_Click({
     # A running script holds an unlocked store in its own runspace; locking has to end it, or
@@ -3372,6 +3394,11 @@ $win.Add_SourceInitialized({
         try { [AdmBlur]::Enable((New-Object Windows.Interop.WindowInteropHelper($win)).Handle) }
         catch { Write-Verbose "acrylic unavailable: $($_.Exception.Message)" }
     }
+})
+
+$win.Add_ContentRendered({
+    try { [AdmFocus]::Take((New-Object Windows.Interop.WindowInteropHelper($win)).Handle) }
+    catch { Write-Verbose "could not take the keyboard: $($_.Exception.Message)" }
 })
 
 $win.Add_Loaded({
