@@ -323,7 +323,7 @@ Check 'and TRUE when the read was cut' {
 Check 'a command that reads no directory reports false, not stale state' {
     (AdmJson @('domain', 'list')).truncated -eq $false
 }
-Check 'the README documents the envelope the CLI actually emits' {
+Check 'the usage guide documents the envelope the CLI actually emits' {
     # A CONTRACT NOBODY RE-RUNS IS A COMMENT. The whole point of `truncated` is that a caller
     # must check it, and a caller only checks fields it has been told about -- so the documented
     # shape drifting from the emitted one silently un-does the fix. Both shapes are compared to
@@ -331,24 +331,24 @@ Check 'the README documents the envelope the CLI actually emits' {
     # BOTH SHAPES, not just the happy one. The failure envelope has DIFFERENT fields -- no
     # `data`, plus `error`, `exitCode` and `diagnosis` -- and documenting only the success case
     # leaves a caller to discover the other half by hitting it in production.
-    $readme = Get-Content (Join-Path $repo 'README.md') -Raw
+    $usage = Get-Content (Join-Path $repo 'docs/usage.md') -Raw
     $ok   = @((AdmJson @('domain', 'list')).PSObject.Properties.Name)
     $fail = @((AdmJson @('user', 'list', '-target')).PSObject.Properties.Name)   # usage error
-    $bad = @(@($ok + $fail | Select-Object -Unique) | Where-Object { $readme -notmatch "\`"$_\`"" })
+    $bad = @(@($ok + $fail | Select-Object -Unique) | Where-Object { $usage -notmatch "\`"$_\`"" })
     if ($bad.Count) { $bad | ForEach-Object { "     emitted but undocumented: $_" } }
     # A control that cannot be empty: if either call stopped returning an envelope, this would
-    # compare nothing against the README and pass.
+    # compare nothing against the guide and pass.
     $bad.Count -eq 0 -and $ok.Count -ge 5 -and $fail.Count -ge 4
 }
-Check 'and the README admits that a usage error carries no diagnosis' {
+Check 'and the usage guide admits that a usage error carries no diagnosis' {
     # THE DOCUMENTED FAILURE SHAPE WAS WRONG WITHIN AN HOUR OF BEING WRITTEN. It showed
     # `diagnosis` as an object, but a usage error -- exitCode 2, a mistyped argument -- has
     # `diagnosis: null`, because nothing went wrong in the environment and there is nothing to
     # diagnose. A caller told to read `diagnosis.title` would dereference null on the commonest
     # failure of all.
     $j = AdmJson @('user', 'list', '-target')
-    $readme = Get-Content (Join-Path $repo 'README.md') -Raw
-    $j.exitCode -eq 2 -and $null -eq $j.diagnosis -and $readme -match 'diagnosis.{0,4} is .{0,4}null'
+    $usage = Get-Content (Join-Path $repo 'docs/usage.md') -Raw
+    $j.exitCode -eq 2 -and $null -eq $j.diagnosis -and $usage -match 'diagnosis.{0,4} is .{0,4}null'
 }
 
 "== the live suite exists, and stays OUT of the offline runner =="
