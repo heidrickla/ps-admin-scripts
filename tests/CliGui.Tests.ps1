@@ -2,7 +2,7 @@ $repo = Split-Path -Parent $PSScriptRoot   # run from any clone, USB or share
 $ErrorActionPreference = 'Continue'
 $fail = 0
 $adm = (Join-Path $repo 'adm.ps1')
-$ps  = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$ps  = (Get-Process -Id $PID).Path   # adm.ps1 runs on the PowerShell this suite runs on
 
 $work = Join-Path $env:TEMP ("admcli-" + [guid]::NewGuid().ToString('N').Substring(0,8))
 New-Item -ItemType Directory -Path $work -Force | Out-Null
@@ -179,6 +179,7 @@ Check 'json envelope has ok/command/data' {
     $j = (Run @('store','status','-Json')).Out | ConvertFrom-Json
     ($j.PSObject.Properties.Name -contains 'ok') -and ($j.PSObject.Properties.Name -contains 'command') -and ($j.PSObject.Properties.Name -contains 'data')
 }
+. (Join-Path $PSScriptRoot 'FastStore.ps1')
 
 "== cli: domains =="
 Check 'domain add corp'  { (Run @('store','status')).Code -eq 0 -and

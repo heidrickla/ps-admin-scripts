@@ -298,7 +298,7 @@ Check 'the privileged audit no longer uses the guard that can never fire' {
 # exists for: a script reading stdout as JSON never sees the warning stream, so it would take
 # `data` -- the first N of many -- for the whole domain and act on it. Driven end to end through
 # adm.ps1 in a separate process, because that is the thing a script actually runs.
-$admPs = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$admPs = (Get-Process -Id $PID).Path
 $admPath = Join-Path $repo 'adm.ps1'
 function AdmJson { param([string[]]$A)
     $out = & $admPs -NoProfile -ExecutionPolicy Bypass -File $admPath @A -json 2>&1 | Out-String

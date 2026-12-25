@@ -2,7 +2,8 @@
 # and forest shape, driven end to end against the mock provider.
 #
 # Separate from Lifecycle.Tests.ps1 because that one is pure functions with no store and no
-# subprocess; this one spawns adm.ps1 per check and is correspondingly slower. Separate from
+# subprocess; this one spawns adm.ps1 per command and is correspondingly slower. A command several
+# checks read is run once, by $plan and its like. Separate from
 # CliGui.Tests.ps1 to keep the two files small.
 #
 # WHAT THIS CATCHES THAT A UNIT TEST CANNOT: the wiring. A verb whose parameter name does not
@@ -14,7 +15,7 @@ $ErrorActionPreference = 'Continue'
 Set-StrictMode -Version 2.0
 $fail = 0
 $adm = (Join-Path $repo 'adm.ps1')
-$ps  = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$ps  = (Get-Process -Id $PID).Path   # adm.ps1 runs on the PowerShell this suite runs on
 
 $work = Join-Path $env:TEMP ("admlc-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $work -Force | Out-Null
@@ -36,8 +37,8 @@ function Run { param([string[]]$A)
 # that line is written DIRECTLY TO THE HOST -- measured 2026-08-28, none of 2> 4> 5> 6> nor
 # $WhatIfPreference suppress or capture it. So a script has to take the last line beginning with
 # '{', and so does this harness.
-function Json { param([string[]]$A)
-    $r = Run $A
+function Json { param([string[]]$A) Read-Envelope (Run $A) }
+function Read-Envelope { param($r)
     $line = @($r.Out -split "`r?`n" | Where-Object { $_.TrimStart().StartsWith('{') }) | Select-Object -Last 1
     if (-not $line) { throw "no JSON envelope (exit $($r.Code)): $($r.Out -replace '\s+', ' ')" }
     try { $line | ConvertFrom-Json }
@@ -46,6 +47,9 @@ function Json { param([string[]]$A)
 
 "== setup =="
 Check 'store init'    { (Run @('store', 'init', '-Name', 'tester', '-NonInteractive')).Code -eq 0 }
+# The rest unlock a store at the lowest key-derivation count the module takes: each command derives
+# the key again, and at the default count that is most of its time under 5.1.
+. (Join-Path $PSScriptRoot 'FastStore.ps1')
 Check 'domain add'    { (Run @('domain', 'add', '-Name', 'corp', '-Dns', 'corp.example.com', '-Netbios', 'CORP', '-Dc', 'dc01.corp.example.com', '-NonInteractive')).Code -eq 0 }
 Check 'set-cred'      {
     $env:ADADMIN_CRED_PASSWORD = 'not-a-real-one'
@@ -63,8 +67,8 @@ foreach ($v in @('adm user set', 'adm group members', 'adm ou list', 'adm object
 
 "== ou =="
 Check 'ou list returns the fixture OUs' {
-    $j = Json @('ou', 'list', '-Target', 'corp.example.com', '-Json')
-    $j.ok -eq $true -and @($j.data).Count -ge 5
+    $script:ous = Json @('ou', 'list', '-Target', 'corp.example.com', '-Json')
+    $ous.ok -eq $true -and @($ous.data).Count -ge 5
 }
 Check 'ou list -Identity filters' {
     $j = Json @('ou', 'list', '-Target', 'corp.example.com', '-Identity', 'Staff', '-Json')
@@ -83,8 +87,7 @@ Check 'ou list -Identity by DN and by name agree' {
     (@($byName.data)[0].DistinguishedName) -eq (@($byDn.data)[0].DistinguishedName)
 }
 Check 'ou list carries ParentDn for the tree' {
-    $j = Json @('ou', 'list', '-Target', 'corp.example.com', '-Json')
-    $row = @($j.data)[0]
+    $row = @($ous.data)[0]
     ($row.PSObject.Properties.Name -contains 'ParentDn') -and ($row.PSObject.Properties.Name -contains 'DistinguishedName')
 }
 Check 'ou new -WhatIf changes nothing and exits 0' {
@@ -93,12 +96,11 @@ Check 'ou new -WhatIf changes nothing and exits 0' {
 
 "== groups =="
 Check 'group members lists the fixture group' {
-    $j = Json @('group', 'members', '-Target', 'corp.example.com', '-Identity', 'Helpdesk', '-Json')
-    $j.ok -eq $true -and @($j.data).Count -eq 2
+    $script:members = Json @('group', 'members', '-Target', 'corp.example.com', '-Identity', 'Helpdesk', '-Json')
+    $members.ok -eq $true -and @($members.data).Count -eq 2
 }
 Check 'group members rows carry Via and Foreign' {
-    $j = Json @('group', 'members', '-Target', 'corp.example.com', '-Identity', 'Helpdesk', '-Json')
-    $row = @($j.data)[0]
+    $row = @($members.data)[0]
     ($row.PSObject.Properties.Name -contains 'Via') -and ($row.PSObject.Properties.Name -contains 'Foreign')
 }
 Check 'group new -WhatIf exits 0' {
@@ -159,19 +161,20 @@ $csv = Join-Path $work 'joiners.csv'
 ) | Set-Content -LiteralPath $csv -Encoding ASCII
 
 Check '-WhatIf returns a plan and writes nothing' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $script:planned = Run @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $j = $script:plan = Read-Envelope $planned
     @($j.data).Count -eq 5 -and (@($j.data) | Where-Object { $_.Status -eq 'would-run' }).Count -eq 5
 }
 Check 'the duplicate row is caught' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $j = $plan
     @($j.data | Where-Object { $_.Row -eq 4 -and $_.Reason -match 'duplicate' }).Count -eq 1
 }
 Check 'the over-long SamAccountName is caught' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $j = $plan
     @($j.data | Where-Object { $_.Row -eq 5 -and $_.Reason -match 'limit is 20' }).Count -eq 1
 }
 Check 'an existing account is refused in Create mode' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $j = $plan
     @($j.data | Where-Object { $_.Row -eq 6 -and $_.Reason -match 'already exists' }).Count -eq 1
 }
 Check '-StopOnError refuses the whole run' {
@@ -179,16 +182,15 @@ Check '-StopOnError refuses the whole run' {
     (Run @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-StopOnError', '-Yes', '-NonInteractive')).Code -ne 0
 }
 Check 'applying reports every row, good and bad' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-Yes', '-NonInteractive', '-Json')
-    $d = @($j.data)
+    $script:applied = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-Yes', '-NonInteractive', '-Json')
+    $d = @($applied.data)
     # 2 created, 3 skipped -- and the skipped ones must NOT be reported as ok.
     $d.Count -eq 5 -and
     (@($d | Where-Object { $_.Status -eq 'ok' }).Count -eq 2) -and
     (@($d | Where-Object { $_.Status -eq 'skipped' }).Count -eq 3)
 }
 Check 'a generated password is returned exactly once, for created rows only' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-Yes', '-NonInteractive', '-Json')
-    $withPw = @($j.data | Where-Object { $_.Password })
+    $withPw = @($applied.data | Where-Object { $_.Password })
     $withPw.Count -eq 2 -and (@($withPw | Where-Object { $_.Status -ne 'ok' }).Count -eq 0)
 }
 Check 'a misspelled column is reported, not silently dropped' {
@@ -207,11 +209,11 @@ Check 'a missing file is refused' {
 }
 Check 'help lists the import verb' { $help -match [regex]::Escape('adm user import') }
 Check 'the plan carries a resolved TargetDn for every row' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $j = $plan
     @(@($j.data) | Where-Object { $_.TargetDn }).Count -eq 5
 }
 Check 'a create row resolves into the default container' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $j = $plan
     (@($j.data) | Where-Object { $_.Row -eq 2 }).TargetDn -match '^CN=newuser1,CN=Users,DC=corp'
 }
 Check '-DefaultPath moves where creates land, visibly, before applying' {
@@ -219,7 +221,7 @@ Check '-DefaultPath moves where creates land, visibly, before applying' {
     (@($j.data) | Where-Object { $_.Row -eq 2 }).TargetDn -match 'OU=Staff'
 }
 Check 'the plan reports per-attribute changes for a create' {
-    $j = Json @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $j = $plan
     $row = @($j.data) | Where-Object { $_.Row -eq 2 }
     $row.ChangeCount -ge 2 -and (@($row.Changes | ForEach-Object { $_.Attribute }) -contains 'Title')
 }
@@ -255,14 +257,14 @@ Check 'the manifest excludes rows that did not apply' {
 # is the last line". Assert that, or a script parsing the whole of stdout breaks silently the
 # first time someone previews a change.
 Check 'the JSON envelope is the LAST line under -WhatIf' {
-    $r = Run @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $r = $planned
     $lines = @($r.Out -split "`r?`n" | Where-Object { $_.Trim() })
     $last = $lines[-1].Trim()
     $last.StartsWith('{') -and $last.EndsWith('}') -and (($last | ConvertFrom-Json).ok -eq $true)
 }
 Check 'stdout under -WhatIf is NOT parseable as a whole (documents the limit)' {
     # Not a wish -- a measured fact, asserted so nobody "fixes" the help text back.
-    $r = Run @('user', 'import', '-Target', 'corp.example.com', '-Path', $csv, '-WhatIf', '-Yes', '-NonInteractive', '-Json')
+    $r = $planned
     $whole = $true
     try { $null = $r.Out | ConvertFrom-Json } catch { $whole = $false }
     -not $whole

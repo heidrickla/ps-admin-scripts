@@ -36,6 +36,10 @@ tests\Invoke-AdmTests.ps1 -On both
 
 The runner enumerates `tests\*.Tests.ps1`, so a new suite is picked up without editing the runner, and it refuses to report if it finds fewer than ten suites. Suites are plain scripts rather than Pester, so they run on a machine with nothing installed. Run them on Windows PowerShell 5.1 as well as PowerShell 7: several faults are accepted by 7 and fail on 5.1.
 
+- Each suite runs in its own process, once per engine, as many at once as the machine has processors. A suite keeps its store and logs in its own folder and depends on no other suite.
+- A suite that starts `adm.ps1` starts it on the engine the suite itself runs on.
+- `tests\FastStore.ps1` gives a suite that starts `adm.ps1` many times a store at the lowest key-derivation count the module accepts; `adm store init` is checked at the default first.
+
 Offline runs use the mock provider (`ADADMIN_PROVIDER=mock`), which reads `ADAdmin/Fixtures/mock-directory.json`.
 
 GitHub Actions runs the offline suite under Windows PowerShell 5.1 and PowerShell 7 on a hosted Windows runner. It also parses every tracked PowerShell file with the 5.1 parser.
